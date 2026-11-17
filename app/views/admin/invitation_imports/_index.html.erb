@@ -1,0 +1,154 @@
+<%
+  field_options = [['— не использовать —', '']] + InvitationImport::FIELDS.map { |key, (label, _)| [label, key] }
+  inv = settings['invitation'] || {}
+  defaults = settings['defaults'] || {}
+  cell = ->(v) { v.is_a?(Date) ? v.strftime('%d.%m.%Y') : (v.is_a?(Float) && v == v.floor ? v.to_i.to_s : v.to_s) }
+  action_labels = { 'create' => 'Создать', 'update' => 'Дописать в заявку', 'skip' => 'Пропустить' }
+%>
+<% if error %>
+  <div class="flash flash_error"><%= error %></div>
+<% end %>
+
+<div class="panel">
+  <h3><%= import ? "Файл: #{settings['filename']}" : '1. Загрузите список' %></h3>
+  <div class="panel_contents" style="padding: 12px;">
+    <%= form_tag admin_invitation_import_preview_path, multipart: true, style: "display:flex; gap:12px; align-items:center; flex-wrap:wrap;" do %>
+      <%= file_field_tag :file, accept: InvitationImport::EXTENSIONS.map { |e| ".#{e}" }.join(','), required: true %>
+      <%= submit_tag(import ? 'Загрузить другой файл' : 'Загрузить', name: nil) %>
+    <% end %>
+    <p style="color:#6b7280; margin:8px 0 0;">
+      Excel (xlsx, xls), OpenOffice (ods) или CSV. Колонки и строка заголовков определяются автоматически,
+      их можно поправить на следующем шаге.
+    </p>
+    <% if import %>
+      <%= button_to 'Отменить импорт', admin_invitation_import_reset_path, method: :post, style: 'margin-top:8px;' %>
+    <% end %>
+  </div>
+</div>
+
+<% if import %>
+  <%= form_tag admin_invitation_import_preview_path, id: 'import_settings' do %>
+    <div class="panel">
+      <h3>2. Общие данные группы</h3>
+      <div class="panel_contents" style="padding: 12px;">
+        <p style="color:#6b7280; margin:0 0 10px;">Подставляются, если в строке файла значения нет.</p>
+        <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap:10px;">
+          <label>Дата въезда<br><%= text_field_tag 'import[defaults][arival_date]', defaults['arival_date'], placeholder: 'dd.mm.yyyy' %></label>
+          <label>Дата выезда<br><%= text_field_tag 'import[defaults][departure_date]', defaults['departure_date'], placeholder: 'dd.mm.yyyy' %></label>
+          <label>Города<br><%= text_field_tag 'import[defaults][cities]', defaults['cities'], placeholder: 'MOSCOW' %></label>
+          <label>Гражданство<br><%= text_field_tag 'import[defaults][citizenship]', defaults['citizenship'], placeholder: 'IND или India' %></label>
+          <label>Место получения визы<br><%= text_field_tag 'import[defaults][visa_obtain_place]', defaults['visa_obtain_place'] %></label>
+          <label>Гостиницы<br><%= text_field_tag 'import[defaults][hotels]', defaults['hotels'] %></label>
+          <label>Email<br><%= email_field_tag 'import[defaults][email]', defaults['email'] %></label>
+          <label>Пакет<br><%= select_tag 'import[package]', options_for_select([['—', '']] + Invitation.packages_for(currency: nil, tariff: nil), inv['package']) %></label>
+          <label>Валюта<br><%= select_tag 'import[currency]', options_for_select(Invitation.currencies, inv['currency'] || Invitation::DEFAULT_CURRENCY) %></label>
+          <label>Тариф<br><%= select_tag 'import[tariff]', options_for_select(Invitation.tariffs, inv['tariff'] || Invitation::DEFAULT_TARIFF) %></label>
+          <label>Цель поездки<br><%= select_tag 'import[purpose]', options_for_select(Invitation::PURPOSES.invert, inv['purpose'] || 'tourism') %></label>
+          <label>Статус<br><%= select_tag 'import[status]', options_for_select(Invitation::STATUSES.invert, inv['status'] || 'in_progress') %></label>
+        </div>
+        <label style="display:block; margin-top:10px;">
+          <%= hidden_field_tag 'import[agency]', '0', id: nil %>
+          <%= check_box_tag 'import[agency]', '1', inv['agency'] == '1' %>
+          Турагентство / фирма (не отправлять автоматические письма)
+        </label>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>3. Колонки файла</h3>
+      <div class="panel_contents" style="padding: 12px; overflow-x:auto;">
+        <% if import.sheets.size > 1 %>
+          <label>Лист:
+            <%= select_tag 'import[sheet]', options_for_select(import.sheets, import.sheet_name),
+                           onchange: "this.form.appendChild(Object.assign(document.createElement('input'),{type:'hidden',name:'sheet_changed',value:'1'})); this.form.submit();" %>
+          </label>
+        <% end %>
+        <p style="color:#6b7280;">
+          <% if import.header_index %>
+            Заголовки найдены в строке <%= import.header_index + 1 %>.
+          <% else %>
+            Строка заголовков не найдена — укажите, что лежит в каждой колонке.
+          <% end %>
+        </p>
+        <table class="index_table">
+          <thead>
+            <tr>
+              <th>Колонка</th>
+              <th>Что это</th>
+              <th>Примеры значений</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% import.column_count.times do |i| %>
+              <tr>
+                <td><%= import.headers[i].presence || "Колонка #{i + 1}" %></td>
+                <td><%= select_tag "import[mapping][#{i}]", options_for_select(field_options, import.mapping[i]) %></td>
+                <td style="color:#6b7280;"><%= import.raw_preview(3).map { |r| cell.(r[i]) }.reject(&:blank?).join(' · ') %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+        <%= submit_tag 'Применить и обновить предпросмотр', name: nil, style: 'margin-top:10px;' %>
+      </div>
+    </div>
+  <% end %>
+
+  <% rows = import.rows %>
+  <div class="panel">
+    <h3>4. Проверьте заявки (<%= rows.size %>)</h3>
+    <div class="panel_contents" style="padding: 12px; overflow-x:auto;">
+      <p style="color:#6b7280; margin:0 0 10px;">
+        Если меняли данные выше — сначала нажмите «Применить и обновить предпросмотр».
+        «Дописать в заявку» заполняет только пустые поля уже существующей заявки того же человека (без паспорта).
+      </p>
+      <%= form_tag admin_invitation_import_run_path do %>
+        <table class="index_table">
+          <thead>
+            <tr>
+              <th>Стр.</th><th>Действие</th><th>Фамилия</th><th>Имя</th><th>Отчество</th><th>Пол</th>
+              <th>Гражд.</th><th>Рождение</th><th>Паспорт</th><th>Въезд</th><th>Выезд</th><th>Города</th><th>Замечания</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% rows.each do |row| %>
+              <% a = row.attrs %>
+              <tr style="<%= 'background:#fef2f2;' if row.errors.any? %>">
+                <td><%= row.line %></td>
+                <td>
+                  <% if row.errors.any? %>
+                    Пропуск
+                  <% else %>
+                    <% choices = row.match ? action_labels : action_labels.except('update') %>
+                    <%= select_tag "import[rows][#{row.line}]", options_for_select(choices.invert, row.action) %>
+                    <% if row.match %>
+                      <div style="font-size:11px;">
+                        <%= row.action == 'skip' ? 'Паспорт уже есть:' : 'Найдена заявка:' %>
+                        <%= link_to "##{row.match.id}", admin_invitation_path(row.match), target: '_blank' %>
+                      </div>
+                    <% end %>
+                  <% end %>
+                </td>
+                <td><%= a['surname'] %></td>
+                <td><%= a['name'] %></td>
+                <td><%= a['middlename'] %></td>
+                <td><%= { '1' => 'M', '0' => 'F' }[a['sex']] %></td>
+                <td><%= a['citizenship'] %></td>
+                <td><%= a['birthDate'] %></td>
+                <td><%= a['passport'] %></td>
+                <td><%= a['arival_date'] %></td>
+                <td><%= a['departure_date'] %></td>
+                <td><%= a['cities'] %></td>
+                <td style="font-size:12px;">
+                  <% row.errors.each do |e| %><div style="color:#dc2626;"><%= e %></div><% end %>
+                  <% row.warnings.each do |w| %><div style="color:#d97706;"><%= w %></div><% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+        <%= submit_tag 'Создать заявки', name: nil, style: 'margin-top:12px;',
+                       data: { confirm: 'Создать / дополнить заявки по выбранным строкам?' } %>
+      <% end %>
+    </div>
+  </div>
+<% end %>

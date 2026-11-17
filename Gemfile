@@ -60,3 +60,6 @@ group :development do
   gem 'bcrypt_pbkdf', '>= 1.0', '< 2.0'
   gem 'pry-byebug', '= 3.10.1'
 end
+# Импорт списков заявок из Excel/CSV в админке (xlsx/ods/csv + старый xls)
+gem 'roo', '~> 2.10'
+gem 'roo-xls'

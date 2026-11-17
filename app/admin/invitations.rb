@@ -10,6 +10,10 @@ ActiveAdmin.register Invitation do
   # Заявки не удаляем — дубли и отказы помечаются статусами «Повторная» / «Отказ».
   actions :all, except: [:destroy]
 
+  action_item :import, only: :index do
+    link_to "Импорт из Excel", admin_invitation_import_path
+  end
+
   action_item :pdf, only: :show do
     link_to "Invoice PDF", invitation_path(resource, format: :pdf), target: "_blank"
   end
