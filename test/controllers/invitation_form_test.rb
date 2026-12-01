@@ -95,4 +95,16 @@ class InvitationFormTest < ActionDispatch::IntegrationTest
     get root_path
     assert_equal 1, response.body.scan(/>\s*Russian tourist voucher\s*</).size
   end
+
+  test "citizenship prices from admin are passed to the form on the base tariff only" do
+    Country.unscoped.where(code: "CHN").delete_all
+    Country.create!(code: "CHN", title: "China", price_single: "15", price_multi: "29.5")
+
+    get root_path
+    data = JSON.parse(css_select("select#countrySelect").first["data-country-prices"])
+    assert_equal({ "single" => "$ 15", "multi" => "$ 29.50" }, data["CHN"])
+
+    get root_path(tariff: "sale_10")
+    assert_nil css_select("select#countrySelect").first["data-country-prices"]
+  end
 end

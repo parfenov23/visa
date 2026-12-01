@@ -1,10 +1,10 @@
 <%
   today = Time.zone.today
   presets = [
+    ["Последние 15 дней", today - 14, today],
+    ["15 дней по вчера (как в письме)", today - 15, today - 1],
     ["С начала месяца", today.beginning_of_month, today],
-    ["Вчерашняя сводка", (today - 1).beginning_of_month, today - 1],
-    ["Прошлый месяц", today.prev_month.beginning_of_month, today.prev_month.end_of_month],
-    ["Последние 15 дней", today - 14, today]
+    ["Прошлый месяц", today.prev_month.beginning_of_month, today.prev_month.end_of_month]
   ]
 %>
 <div class="panel">

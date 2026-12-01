@@ -194,30 +194,44 @@
       pkg.addEventListener("change", updateSummary);
     }
 
-    // ---- Индийские цены по гражданству ----
-    // Для граждан Индии/Непала подставляем в селект тарифа цены custom_20
-    // (data-india-*). Окончательную цену считает сервер (Invitation#set_price).
+    // ---- Цены по гражданству ----
+    // 1) Индивидуальная цена страны из админки (data-country-prices на селекте
+    //    гражданства, в USD) — важнее всего;
+    // 2) для граждан Индии/Непала — цены custom_20 (data-india-* у опций).
+    // Окончательную цену считает сервер (Invitation#set_price).
     var country = document.getElementById("countrySelect");
     var indiaNote = document.getElementById("invIndiaNote");
     var indiaCodes = country ? (country.getAttribute("data-india-codes") || "").split(/\s+/) : [];
+    var countryPrices = {};
+    try { countryPrices = JSON.parse((country && country.getAttribute("data-country-prices")) || "{}") || {}; } catch (e) { countryPrices = {}; }
     function applyCitizenPrices() {
       if (!pkg || !country) { updateSummary(); return; }
-      var india = indiaCodes.indexOf((country.value || "").toUpperCase()) !== -1;
+      var code = (country.value || "").toUpperCase();
+      var india = indiaCodes.indexOf(code) !== -1;
+      var custom = countryPrices[code] || null;
       var switched = false;
       Array.prototype.forEach.call(pkg.options, function (opt) {
-        var indiaPrice = opt.getAttribute("data-india-price");
-        if (!indiaPrice) return;
+        if (!opt.value) return;
         if (opt.getAttribute("data-default-price") === null) {
           opt.setAttribute("data-default-price", opt.getAttribute("data-price") || "");
           opt.setAttribute("data-default-text", opt.textContent);
         }
-        if (india) {
+        var defaultPrice = opt.getAttribute("data-default-price");
+        var defaultText = opt.getAttribute("data-default-text");
+        var indiaPrice = opt.getAttribute("data-india-price");
+        if (custom && custom[opt.value]) {
+          opt.setAttribute("data-price", custom[opt.value]);
+          opt.textContent = defaultPrice && defaultText.indexOf(defaultPrice) !== -1
+            ? defaultText.replace(defaultPrice, custom[opt.value])
+            : defaultText + " " + custom[opt.value];
+          switched = true;
+        } else if (india && indiaPrice) {
           opt.setAttribute("data-price", indiaPrice);
           opt.textContent = opt.getAttribute("data-india-text");
           switched = true;
         } else {
-          opt.setAttribute("data-price", opt.getAttribute("data-default-price"));
-          opt.textContent = opt.getAttribute("data-default-text");
+          opt.setAttribute("data-price", defaultPrice);
+          opt.textContent = defaultText;
         }
       });
       if (indiaNote) indiaNote.hidden = !switched;

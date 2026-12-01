@@ -1,0 +1,94 @@
+- content_for :title, "Tour Program for Your Russian Visa — Russvisa"
+- content_for :description, "A ready-made tour program (daily itinerary) on our tour operator letterhead with official stamp and signature — for the embassy and passport control. USD 20."
+- f_req = @service_request
+- price = ServiceRequest.money(ServiceRequest.tour_program_price(f_req.citizenship.presence || f_req.invitation&.citizenship))
+/ Форма заказа — в модальном окне. Открывается кнопкой, а при переходе из письма
+/ (?ref=…, номер уже подставлен) и после ошибок формы — сразу.
+- open_dialog = @ref.present? || f_req.errors.any? || params[:order].present?
+
+= render layout: "service_requests/page" do
+  section.svc-hero
+    .svc-hero__label TOUR PROGRAM
+    h1.svc-hero__title Tour Program (Daily Itinerary)
+    p.svc-hero__text
+      | A ready-made travel itinerary on our company letterhead — for the embassy and for passport control.
+    .svc-hero__prices
+      span.svc-badge = "USD #{price}"
+
+  = render "service_requests/messages", service_request: f_req
+
+  .svc-grid
+    article.svc-card.svc-info
+      h2 Why you need a tour program
+      p
+        | When crossing the Russian border, border control officers routinely ask foreign nationals about the purpose
+        |  of their visit, their place of accommodation in Russia, and their travel itinerary. When applying for your visa,
+        |  embassy officials may also request a detailed breakdown of your planned daily activities in the Russian Federation.
+      p
+        | Having a ready-made tour program eliminates unnecessary questions at passport control and significantly increases
+        |  your chances of a smooth, hassle-free border crossing. We recommend printing it in English on standard A4 paper.
+      h3 What you get
+      ul.svc-checks
+        li A customized day-by-day program for your trip
+        li Issued on our tour operator letterhead
+        li Official stamp and signature of the company
+        li In English, ready to print on A4
+
+    aside.svc-card.tour-order
+      h2 Order a tour program
+      p
+        | Price:
+        b<> = "USD #{price}"
+        | — no online payment now: we will email you the payment details.
+      button.btn.red.big type="button" data-dialog-open="tourDialog" ORDER TOUR PROGRAM
+
+  dialog.svc-dialog#tourDialog aria-labelledby="tourDialogTitle" data-open=(open_dialog ? "1" : nil)
+    button.svc-dialog__close type="button" data-dialog-close="" aria-label="Close" ×
+    h2#tourDialogTitle Order Tour Program — USD #{price}
+    = form_with model: f_req, url: service_requests_path, local: true,
+        html: { class: "contact_form svc-form", id: "tourProgramForm" } do |f|
+      = hidden_field_tag :kind, "tour_program"
+      - if current_tariff_param
+        = hidden_field_tag :tariff, current_tariff_param
+      - if @ref.present?
+        = hidden_field_tag :ref, @ref
+      - if f_req.errors.any?
+        .svc-alert.svc-alert--error role="alert"
+          = f_req.errors.full_messages.to_sentence
+      .svc-row
+        = f.label :invitation_ref, "Order Number or Invitation Number*"
+        = f.text_field :invitation_ref, required: true, placeholder: "e.g. 5047 or 0411261236", autocomplete: "off", spellcheck: false, "aria-describedby": "tourRefHint"
+        span.svc-hint#tourRefHint
+          | The Order Number is in the email confirming your order («New Order № …»). The Invitation Number is printed
+          |  at the top of your invitation file («Voucher & Confirmation No. …»).
+      .svc-row
+        = f.label :email, "Email*"
+        = f.email_field :email, required: true, placeholder: "john_doe@example.com", autocomplete: "email", spellcheck: false
+      .svc-row
+        = f.label :comments, "Cities and dates, wishes"
+        = f.text_area :comments, rows: 3, placeholder: "Optional: e.g. Moscow 3 days, Saint Petersburg 4 days"
+      .svc-row
+        = cloudflare_turnstile_tag
+      button.btn.red.big type="submit" = "ORDER — USD #{price}"
+
+javascript:
+  (function () {
+    var dialog = document.getElementById('tourDialog');
+    if (!dialog) return;
+    function open() {
+      if (typeof dialog.showModal === 'function') { if (!dialog.open) dialog.showModal(); }
+      else dialog.setAttribute('open', '');
+      var input = dialog.querySelector('input[type=text], input[type=email]');
+      if (input && !input.value) input.focus();
+    }
+    function close() {
+      if (typeof dialog.close === 'function') dialog.close(); else dialog.removeAttribute('open');
+    }
+    document.querySelectorAll('[data-dialog-open="tourDialog"]').forEach(function (btn) {
+      btn.addEventListener('click', open);
+    });
+    dialog.querySelectorAll('[data-dialog-close]').forEach(function (btn) { btn.addEventListener('click', close); });
+    // Клик по фону вокруг окна закрывает его.
+    dialog.addEventListener('click', function (e) { if (e.target === dialog) close(); });
+    if (dialog.getAttribute('data-open') === '1') open();
+  })();

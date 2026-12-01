@@ -34,6 +34,7 @@ Rails.application.routes.draw do
   get  '/insurance',        to: 'service_requests#insurance', as: :insurance
   get  '/train-tickets',    to: 'service_requests#train',     as: :train_tickets
   get  '/airport-transfer', to: 'service_requests#vip',       as: :airport_transfer
+  get  '/tour-program',     to: 'service_requests#tour_program', as: :tour_program
   post '/service_requests', to: 'service_requests#create',    as: :service_requests
   # Короткий алиас маркетинговой ссылки: /in — главная с тарифом custom_20
   # (эквивалент /?tariff=custom_20, URL в адресной строке остаётся /in).

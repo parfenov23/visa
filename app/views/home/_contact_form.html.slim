@@ -7,6 +7,9 @@
 / Индийские цены для подмены в селекте, если выбрано гражданство Индии/Непала
 / (только на базовом тарифе; сервер всё равно пересчитает в Invitation#set_price).
 - india_items = @tariff.to_s == "default" ? all_price_items(currency: :usd, tariff: Invitation::INDIA_TARIFF).index_by { |i| i[:selector][:value].to_s } : {}
+/ Индивидуальные цены гражданств из админки (Countries), тоже только на базовом тарифе:
+/ { "CHN" => { "single" => "$ 15", ... } }. Важнее индийских цен.
+- country_prices = @tariff.to_s == "default" ? Country.package_prices_index.transform_values { |prices| prices.transform_values { |p| "$ #{ServiceRequest.money(p)}" } } : {}
 div#imGroup_10.imHGroup.display_flex.center
   div#imGroup_11.imVGroup
     div#imCell_112
@@ -81,13 +84,13 @@ div#imGroup_10.imHGroup.display_flex.center
                 label.inv-label for="countrySelect"
                   | Citizenship
                   span.inv-req aria-hidden="true" *
-                select.form-control#countrySelect name="citizenship" required="" data-india-codes=Invitation::INDIA_CITIZENSHIPS.join(" ")
+                select.form-control#countrySelect name="citizenship" required="" data-india-codes=Invitation::INDIA_CITIZENSHIPS.join(" ") data-country-prices=(country_prices.any? ? country_prices.to_json : nil)
                   option value="" -
                   - Country.order(:title).each do |country|
                     option value=country.code
                       = "#{country.flag} #{country.title}"
-                - if india_items.any?
-                  span.inv-hint.inv-hint--accent#invIndiaNote hidden="" Special prices for citizens of India and Nepal are applied.
+                - if india_items.any? || country_prices.any?
+                  span.inv-hint.inv-hint--accent#invIndiaNote hidden="" Special prices for your citizenship are applied.
               .inv-field
                 label.inv-label for="birthDate" id="birthDate-label"
                   | Date of birth

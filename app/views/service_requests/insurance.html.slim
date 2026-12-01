@@ -29,6 +29,8 @@
         dd = "USD #{number_with_delimiter(ServiceRequest::INSURANCE_SUM_INSURED)} (meets the embassy's minimum requirement)"
         dt Insurance period
         dd = "From 1 to #{ServiceRequest::INSURANCE_MAX_DAYS} days"
+        dt Age coefficients
+        dd Ages 0–7 and 70–79: daily rate × 2.5; age 80 and over: × 8 (age on the start date).
       h3 Insurance coverage
       ul.svc-checks
         li Outpatient and inpatient medical treatment

@@ -419,10 +419,24 @@ class Invitation < ApplicationRecord
   def set_price
     self.currency = DEFAULT_CURRENCY if currency.blank?
     self.tariff = DEFAULT_TARIFF if tariff.blank?
+    apply_country_price if price.blank?
     apply_india_citizen_tariff if price.blank?
     return if price.present?
 
     self.price = Invitation.tariff_price(currency: currency, tariff: tariff)&.dig(package.to_s.to_sym, :price)
+  end
+
+  # Индивидуальная цена гражданства из админки (Countries), в USD. Как и индийский
+  # тариф — только для базового тарифа: акционные и агентские тарифы не трогаем.
+  # Важнее индийского тарифа: если цена для страны задана, применяется она.
+  def apply_country_price
+    return unless tariff.blank? || tariff.to_s == DEFAULT_TARIFF
+
+    custom = Country.package_price_for(citizenship, package)
+    return if custom.blank?
+
+    self.currency = "usd"
+    self.price = custom
   end
 
   # Только для базового тарифа: акционные и агентские тарифы не трогаем.

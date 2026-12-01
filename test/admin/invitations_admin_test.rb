@@ -55,4 +55,34 @@ class InvitationsAdminTest < ActionDispatch::IntegrationTest
     get admin_invitation_path(inv)
     assert_includes response.body, "02.03.2027 (88 days)"
   end
+
+  test "tour program offer button on a done invitation sends the email once clicked" do
+    inv = Invitation.create!(currency: "usd", tariff: "default", package: "single", email: "c@example.com", status: "done")
+    get admin_invitation_path(inv)
+    assert_select "a[href='#{send_tour_program_offer_admin_invitation_path(inv)}']", text: "Предложить программу тура"
+
+    assert_emails 1 do
+      post send_tour_program_offer_admin_invitation_path(inv)
+    end
+    assert_includes inv.reload.offers_sent, "tour_program"
+    get admin_invitation_path(inv)
+    assert_select "a", text: "Программа тура (уже отправлено)"
+  end
+
+  test "countries admin saves per-country prices" do
+    Country.unscoped.where(code: "ZZZ").delete_all
+    country = Country.create!(code: "ZZZ", title: "Testland")
+    get edit_admin_country_path(country)
+    assert_response :success
+    assert_select "input[name='country[price_single]']"
+    assert_select "input[name='country[service_tour_program]']"
+
+    patch admin_country_path(country), params: { country: { price_single: "15", service_vip: "199" } }
+    assert_equal({ "single" => 15.0 }, country.reload.package_prices)
+    assert_equal({ "vip" => 199.0 }, country.service_prices)
+
+    get admin_countries_path(scope: "custom_prices")
+    assert_response :success
+    assert_includes response.body, "Testland"
+  end
 end

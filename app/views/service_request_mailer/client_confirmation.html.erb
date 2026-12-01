@@ -11,6 +11,10 @@
     <% when "vip" %>
       <p>Our manager will contact you shortly to confirm the details of your arrival and to audit your travel documents.
          If you have not attached a copy of your visa yet, simply reply to this email with it.</p>
+    <% when "tour_program" %>
+      <p>We will contact you by email with payment details. After payment we will prepare your customized tour program
+         on our company letterhead with the official stamp and signature. If you have particular cities, dates or
+         activities in mind, simply reply to this email.</p>
     <% end %>
     <%= render partial: "service_request_mailer/lines", locals: { service_request: @service_request } %>
     <p style="margin-top:20px;">If you have any questions, simply reply to this email.</p>

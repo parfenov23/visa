@@ -1,0 +1,12 @@
+<%# Текст — из ТЗ (письмо с предложением программы тура). Цена — по гражданству (Countries), по умолчанию USD 20. %>
+<div style="margin:0; padding:24px 12px; background:#f6f7fb; font-family: Arial, sans-serif; color:#111827;">
+  <div style="max-width:600px; margin:0 auto; background:#ffffff; border-radius:12px; padding:24px; line-height:1.6; font-size:15px;">
+    <p style="margin-top:0;">Dear Customer,</p>
+    <p>Please be advised that when crossing the Russian border, border control officers routinely ask foreign nationals about the purpose of their visit, their place of accommodation in Russia, and their travel itinerary. Additionally, when applying for your visa, embassy officials may request a detailed breakdown of your planned daily activities during your stay in the Russian Federation.</p>
+    <p>Having a ready-made tour program (daily itinerary) eliminates unnecessary questions at passport control and significantly increases your chances of a smooth, hassle-free border crossing. We strongly recommend preparing this document in advance and printing it in English on standard A4 paper.</p>
+    <p>If you would like our travel agency to prepare a customized tour program for you, we can officially issue it on our company letterhead, complete with our official stamp and signature<% if @price %> (USD <%= ServiceRequest.money(@price) %>)<% end %>.</p>
+    <p>To request this service, simply click the button below to submit your application, or reply directly to this email and our team will gladly assist you.</p>
+    <%= render "offers_mailer/button", text: "Order Tour Program", url: site_link("/tour-program", ref: @invitation.verify_token) %>
+    <p>Best regards,<br>Russvisa Team</p>
+  </div>
+</div>

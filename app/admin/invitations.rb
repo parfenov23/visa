@@ -43,6 +43,28 @@ ActiveAdmin.register Invitation do
     end
   end
 
+  # Письмо с предложением заказать программу тура (кнопка в карточке оформленной заявки).
+  member_action :send_tour_program_offer, method: :post do
+    if resource.email.blank?
+      redirect_to resource_path, alert: "У заявки нет email клиента."
+    else
+      OffersMailer.tour_program(resource).deliver_now
+      resource.update_columns(offers_sent: (Array(resource.offers_sent) | ['tour_program']), updated_at: Time.current)
+      redirect_to resource_path, notice: "Письмо с предложением программы тура отправлено на #{resource.email}."
+    end
+  rescue StandardError => e
+    redirect_to resource_path, alert: "Не удалось отправить письмо: #{e.message}"
+  end
+
+  action_item :send_tour_program_offer, only: :show do
+    if resource.status == 'done'
+      sent = Array(resource.offers_sent).include?('tour_program')
+      link_to (sent ? "Программа тура (уже отправлено)" : "Предложить программу тура"),
+              send_tour_program_offer_admin_invitation_path(resource), method: :post,
+              data: { confirm: "#{sent ? 'Письмо уже отправлялось. ' : ''}Отправить клиенту письмо с предложением программы тура?" }
+    end
+  end
+
   batch_action :destroy, false
 
   batch_action :mark_duplicate, confirm: "Отметить выбранные заявки как повторные?" do |ids|
@@ -247,6 +269,7 @@ ActiveAdmin.register Invitation do
         Array(inv.offers).map { |k| "#{Invitation::OFFERS.dig(k, :label)}#{' ✅' if sent.include?(k)}" }.join(', ').presence || '—'
       end
       row('Письмо с предложениями') { |inv| inv.offers_sent_at ? inv.offers_sent_at.strftime('%d.%m.%Y %H:%M') : 'не отправлено' }
+      row('Программа тура') { |inv| Array(inv.offers_sent).include?('tour_program') ? 'предложение отправлено ✅' : 'не предлагалась' }
       row('Done') { |inv| inv.done_at&.strftime('%d.%m.%Y %H:%M') }
       row('Напоминание перед приездом') { |inv| inv.reminder_sent_at ? inv.reminder_sent_at.strftime('%d.%m.%Y %H:%M') : 'не отправлено' }
       row(:created_at) { |inv| inv.created_at&.strftime('%d.%m.%Y %H.%M.%S') }

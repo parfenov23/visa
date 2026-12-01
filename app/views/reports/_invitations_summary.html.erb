@@ -9,7 +9,7 @@
   td = "padding:6px 8px; border-bottom:1px solid #f1f5f9; font-size:14px;"
   revenue = report.revenue.map { |cur, sum| "#{format('%.2f', sum).sub(/\.00\z/, '')} #{cur.upcase}" }.join(", ")
 %>
-<h2 style="margin:0 0 4px; font-size:20px;">Сводка по приглашениям</h2>
+<h2 style="margin:0 0 4px; font-size:20px;">Сводка по приглашениям за <%= report.days %> дн.</h2>
 <div style="color:#6b7280; font-size:13px; margin-bottom:16px;">
   Период: <b><%= report.period_label %></b> · сравнение с <%= report.prev_period_label %>.
   Без повторных и аннулированных заявок.
@@ -29,47 +29,63 @@
   <% end %>
 </table>
 
-<% if report.added.any? || report.gone.any? || report.new_on_last_day.any? %>
-<table cellpadding="0" cellspacing="0" width="100%" style="margin-bottom:16px; border-collapse:collapse;">
-  <% if report.new_on_last_day.any? %>
-  <tr>
-    <td style="padding:8px; background:#eff6ff; font-size:14px;">
-      <b>🆕 Новые страны за <%= report.to.strftime('%d.%m') %>:</b>
-      <%= report.new_on_last_day.map { |r| "#{r.title} (#{r.count})" }.join(", ") %>
-    </td>
-  </tr>
+<%
+  client_line = lambda do |c, count, color|
+    agency = c.agency ? ' <span style="color:#7c3aed;">· агентство</span>' : ''
+    %(<tr>
+        <td style="#{td}">#{ERB::Util.h(c.email)}#{agency}</td>
+        <td style="#{td} text-align:right;"><b style="color:#{color};">#{count}</b></td>
+        <td style="#{td} text-align:right; color:#6b7280;">#{c.orders}</td>
+        <td style="#{td} text-align:right; color:#6b7280;">#{c.last_at.strftime('%d.%m.%Y')}</td>
+      </tr>).html_safe
+  end
+  limit = InvitationsReport::LIST_LIMIT
+  added = report.regulars_added
+  gone  = report.regulars_gone
+  lost  = report.lost_regulars
+%>
+<div style="color:#6b7280; font-size:12px; margin-bottom:8px;">
+  Постоянный клиент — email, с которого <%= InvitationsReport::REGULAR_MIN_ORDERS %> и более оплаченных заявок (статус Done).
+  Неоплаченные и аннулированные заявки не считаются.
+</div>
+
+<% [
+     ["➕ Добавились", "заказывали в этом периоде, в прошлом — нет", added, :current, "Заявок сейчас", "#f0fdf4", "#15803d"],
+     ["➖ Ушли", "заказывали в прошлом периоде, в этом — нет", gone, :previous, "Заявок было", "#fef2f2", "#b91c1c"]
+   ].each do |title, hint, clients, count_attr, count_title, bg, color| %>
+<div style="margin:0 0 16px; padding:10px 12px; background:<%= bg %>;">
+  <div style="font-size:15px; font-weight:bold; margin-bottom:6px;"><%= title %> (постоянные клиенты): <%= clients.size %>
+    <span style="font-weight:normal; color:#6b7280; font-size:12px;">— <%= hint %></span>
+  </div>
+  <% if clients.any? %>
+  <table cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;">
+    <tr>
+      <th style="<%= th %>">Email</th>
+      <th style="<%= th %> text-align:right;"><%= count_title %></th>
+      <th style="<%= th %> text-align:right;">Всего оплаченных</th>
+      <th style="<%= th %> text-align:right;">Последняя</th>
+    </tr>
+    <% clients.first(limit).each do |c| %>
+      <%= client_line.call(c, c.public_send(count_attr), color) %>
+    <% end %>
+  </table>
+  <% if clients.size > limit %><div style="font-size:12px; color:#6b7280; margin-top:4px;">…и ещё <%= clients.size - limit %></div><% end %>
+  <% else %>
+  <div style="font-size:13px; color:#6b7280;">Нет.</div>
   <% end %>
-  <% if report.added.any? %>
-  <tr>
-    <td style="padding:8px; background:#f0fdf4; font-size:14px;">
-      <b>➕ Добавились</b> (не было в прошлом периоде):
-      <%= report.added.map { |r| "#{r.title} (#{r.count})" }.join(", ") %>
-    </td>
-  </tr>
-  <% end %>
-  <% if report.gone.any? %>
-  <tr>
-    <td style="padding:8px; background:#fef2f2; font-size:14px;">
-      <b>➖ Ушли</b> (были в прошлом периоде, сейчас 0):
-      <%= report.gone.map { |r| "#{r.title} (было #{r.prev_count})" }.join(", ") %>
-    </td>
-  </tr>
-  <% end %>
-</table>
+</div>
 <% end %>
 
-<% lost = report.lost_regulars %>
 <% if lost.any? %>
 <div style="margin:0 0 16px; padding:10px 12px; background:#fff7ed; border-left:4px solid #ea580c;">
   <div style="font-size:15px; font-weight:bold; margin-bottom:4px;">⚠️ Пропавшие постоянные клиенты: <%= lost.size %></div>
   <div style="color:#6b7280; font-size:12px; margin-bottom:8px;">
-    От <%= InvitationsReport::REGULAR_MIN_ORDERS %> заявок за <%= InvitationsReport::REGULAR_WINDOW_DAYS %> дней,
-    но больше <%= InvitationsReport::LOST_AFTER_DAYS %> дней без новых (на <%= report.to.strftime('%d.%m.%Y') %>).
+    Больше <%= InvitationsReport::LOST_AFTER_DAYS %> дней без оплаченных заявок (на <%= report.to.strftime('%d.%m.%Y') %>).
   </div>
   <table cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;">
     <tr>
       <th style="<%= th %>">Клиент (email)</th>
-      <th style="<%= th %> text-align:right;">Заявок раньше</th>
+      <th style="<%= th %> text-align:right;">Оплаченных заявок</th>
       <th style="<%= th %> text-align:right;">Последняя</th>
       <th style="<%= th %> text-align:right;">Дней тишины</th>
     </tr>
@@ -92,7 +108,7 @@
   <thead>
     <tr>
       <th style="<%= th %> width:32px;">#</th>
-      <th style="<%= th %>">Гражданство</th>
+      <th style="<%= th %>">Гражданство (все заявки, кроме аннулированных)</th>
       <th style="<%= th %> text-align:right;">Сейчас</th>
       <th style="<%= th %> text-align:right;">Было</th>
       <th style="<%= th %> text-align:right;">Δ</th>

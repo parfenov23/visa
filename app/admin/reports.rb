@@ -1,5 +1,5 @@
-# Сводка по приглашениям: топ гражданств за период и сравнение с тем же
-# периодом прошлого месяца. Та же сводка каждый день приходит на почту.
+# Сводка по приглашениям: гражданства и постоянные клиенты за период в сравнении
+# с предыдущим периодом той же длины. Раз в 15 дней сводка приходит на почту.
 ActiveAdmin.register_page "Reports" do
   menu priority: 2, label: "Сводка по заявкам"
 
@@ -16,7 +16,7 @@ ActiveAdmin.register_page "Reports" do
 
     def current_report
       today   = Time.zone.today
-      default = InvitationsReport.daily(today + 1) # с 1-го числа по сегодня
+      default = InvitationsReport.biweekly(today + 1) # последние 15 дней по сегодня
       from = report_date_param(:from, default.from)
       to   = report_date_param(:to, default.to)
       from, to = to, from if from > to
@@ -25,7 +25,7 @@ ActiveAdmin.register_page "Reports" do
   end
 
   page_action :send_email, method: :post do
-    report = InvitationsReport.daily
+    report = InvitationsReport.biweekly
     report.deliver
     redirect_to admin_reports_path, notice: "Сводка за #{report.period_label} отправлена на почту."
   rescue StandardError => e
@@ -33,8 +33,8 @@ ActiveAdmin.register_page "Reports" do
   end
 
   action_item :send_email do
-    link_to "Отправить вчерашнюю сводку на почту", admin_reports_send_email_path, method: :post,
-            data: { confirm: "Отправить сводку с 1-го числа по вчера на почту?" }
+    link_to "Отправить сводку за 15 дней на почту", admin_reports_send_email_path, method: :post,
+            data: { confirm: "Отправить на почту сводку за последние 15 дней (по вчера)?" }
   end
 
   content title: "Сводка по заявкам" do
