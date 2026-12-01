@@ -16,6 +16,7 @@ class TourProgramTest < ActionDispatch::IntegrationTest
     assert_select "dialog#tourDialog:not([data-open])"
     assert_select "input[name='service_request[invitation_ref]'][required]"
     assert_select "#tourRefHint", text: /Order Number.*Invitation Number/m
+    %w[tourRef tourEmail tourComments].each { |id| assert_select "label[for=#{id}] + ##{id}" }
     assert_includes response.body, "USD 20"
 
     get tour_program_path(ref: @invitation.verify_token)

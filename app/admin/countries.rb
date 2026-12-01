@@ -54,7 +54,7 @@ ActiveAdmin.register Country do
         default = Invitation.tariff_price(currency: :usd, tariff: :default)&.dig(key.to_sym, :price)
         f.input :"price_#{key}", label: label, required: false,
                 input_html: { inputmode: 'decimal', value: f.object.public_send(:"price_#{key}") },
-                hint: ("Стандартная: $#{default}" if default)
+                hint: ("Стандартная: $#{ServiceRequest.money(default)}" if default)
       end
     end
 
@@ -67,7 +67,7 @@ ActiveAdmin.register Country do
       Country::PRICE_SERVICES.each do |key, label|
         f.input :"service_#{key}", label: label, required: false,
                 input_html: { inputmode: 'decimal', value: f.object.public_send(:"service_#{key}") },
-                hint: "Стандартная: $#{defaults[key]}#{' (к ней применяются возрастные коэффициенты)' if key == 'insurance_per_day'}"
+                hint: "Стандартная: $#{ServiceRequest.money(defaults[key])}#{' (к ней применяются возрастные коэффициенты)' if key == 'insurance_per_day'}"
       end
     end
 

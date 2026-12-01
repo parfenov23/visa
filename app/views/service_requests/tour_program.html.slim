@@ -56,17 +56,17 @@
         .svc-alert.svc-alert--error role="alert"
           = f_req.errors.full_messages.to_sentence
       .svc-row
-        = f.label :invitation_ref, "Order Number or Invitation Number*"
-        = f.text_field :invitation_ref, required: true, placeholder: "e.g. 5047 or 0411261236", autocomplete: "off", spellcheck: false, "aria-describedby": "tourRefHint"
+        = f.label :invitation_ref, "Order Number or Invitation Number*", for: "tourRef"
+        = f.text_field :invitation_ref, id: "tourRef", required: true, placeholder: "e.g. 5047 or 0411261236", autocomplete: "off", spellcheck: false, "aria-describedby": "tourRefHint"
         span.svc-hint#tourRefHint
           | The Order Number is in the email confirming your order («New Order № …»). The Invitation Number is printed
           |  at the top of your invitation file («Voucher & Confirmation No. …»).
       .svc-row
-        = f.label :email, "Email*"
-        = f.email_field :email, required: true, placeholder: "john_doe@example.com", autocomplete: "email", spellcheck: false
+        = f.label :email, "Email*", for: "tourEmail"
+        = f.email_field :email, id: "tourEmail", required: true, placeholder: "john_doe@example.com", autocomplete: "email", spellcheck: false
       .svc-row
-        = f.label :comments, "Cities and dates, wishes"
-        = f.text_area :comments, rows: 3, placeholder: "Optional: e.g. Moscow 3 days, Saint Petersburg 4 days"
+        = f.label :comments, "Cities and dates, wishes", for: "tourComments"
+        = f.text_area :comments, id: "tourComments", rows: 3, placeholder: "Optional: e.g. Moscow 3 days, Saint Petersburg 4 days"
       .svc-row
         = cloudflare_turnstile_tag
       button.btn.red.big type="submit" = "ORDER — USD #{price}"
@@ -78,8 +78,10 @@ javascript:
     function open() {
       if (typeof dialog.showModal === 'function') { if (!dialog.open) dialog.showModal(); }
       else dialog.setAttribute('open', '');
-      var input = dialog.querySelector('input[type=text], input[type=email]');
-      if (input && !input.value) input.focus();
+      // Фокус — в первое незаполненное поле (номер из письма уже подставлен).
+      var empty = Array.prototype.find.call(dialog.querySelectorAll('input[type=text], input[type=email]'),
+        function (el) { return !el.value; });
+      (empty || dialog.querySelector('input[type=text]')).focus();
     }
     function close() {
       if (typeof dialog.close === 'function') dialog.close(); else dialog.removeAttribute('open');

@@ -1,4 +1,5 @@
 require "test_helper"
+require "minitest/mock"
 
 class ServiceRequestTest < ActiveSupport::TestCase
   def passport_file
@@ -131,5 +132,7 @@ class ServiceRequestTest < ActiveSupport::TestCase
     assert lines.key?("Date of birth")
     assert_equal "USD 2 × 2.5 (age 75) = USD 5", lines["Daily rate"]
     assert_equal "USD 2", insurance(citizenship: "CN").tap(&:save!).summary_lines.to_h["Daily rate"]
+    china3 = insurance(citizenship: "CN", birth_date: (Date.current + 10 - 75.years).iso8601)
+    ServiceRequest.stub(:insurance_rate, 3.0) { assert_equal "USD 3 × 2.5 (age 75) = USD 7.50", china3.insurance_rate_text }
   end
 end

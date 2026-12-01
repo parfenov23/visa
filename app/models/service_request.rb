@@ -277,9 +277,9 @@ class ServiceRequest < ApplicationRecord
   def insurance_rate_text
     base = self.class.insurance_rate(citizenship)
     coef = insurance_age_coefficient
-    return "USD #{num(base)}" if coef == 1.0
+    return "USD #{self.class.money(base)}" if coef == 1.0
 
-    "USD #{num(base)} × #{num(coef)} (age #{insured_age}) = USD #{num(insurance_daily_rate)}"
+    "USD #{self.class.money(base)} × #{num(coef)} (age #{insured_age}) = USD #{self.class.money(insurance_daily_rate)}"
   end
 
   def kind_title_en
