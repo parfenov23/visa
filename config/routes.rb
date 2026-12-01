@@ -25,6 +25,9 @@ Rails.application.routes.draw do
   resources :invitations, only: [:create, :show]
   get '/russ_tourist', to: 'home#russ_tourist'
   get '/success_invitation', to: 'home#success_invitation'
+  get '/terms', to: 'home#terms', as: :terms
+  # Старый PDF с офертой заменён HTML-страницей — ведём старые ссылки на неё.
+  get '/files/Terms_and_Conditions.pdf', to: redirect('/terms')
 
   # Доп. услуги: страховка, ЖД билеты, VIP-встреча в аэропорту.
   get  '/insurance',        to: 'service_requests#insurance', as: :insurance

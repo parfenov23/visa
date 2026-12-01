@@ -175,3 +175,21 @@ $svc-mobile: 480px;
   &--ok    { background: #f0fdf4; border: 1px solid #86efac; color: #14532d; }
   &--error { background: #fef2f2; border: 1px solid #fca5a5; color: #7f1d1d; }
 }
+
+// Текстовые юридические страницы (/terms, /license).
+.legal-doc {
+  line-height: 1.6;
+
+  h1 { font-size: 24px; line-height: 1.3; margin: 0 0 16px; }
+  h2 { font-size: 20px; margin: 28px 0 10px; }
+  h3 { font-size: 17px; margin: 20px 0 8px; }
+  ul { margin: 0 0 12px; padding-left: 22px; }
+  ul ul { margin: 6px 0 0; }
+  li { margin-bottom: 6px; }
+  a { color: $red; word-break: break-word; }
+
+  @media (max-width: $svc-mobile) {
+    h1 { font-size: 20px; }
+    h2 { font-size: 18px; }
+  }
+}

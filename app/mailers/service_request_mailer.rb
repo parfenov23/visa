@@ -15,6 +15,6 @@ class ServiceRequestMailer < ApplicationMailer
       attachments["#{name}_#{file.filename}"] = file.download
     end
     mail(to: ENV['SMTP_TO_EMAIL'], reply_to: service_request.email,
-         subject: "Новая заявка: #{service_request.kind_title} — #{service_request.full_name || service_request.email}")
+         subject: InvitationMailer.admin_subject(service_request.email, service_request.id, service_request.kind_title))
   end
 end

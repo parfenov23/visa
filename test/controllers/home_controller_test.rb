@@ -1,6 +1,24 @@
 require "test_helper"
 
 class HomeControllerTest < ActionDispatch::IntegrationTest
+  test "terms page shows the public offer agreement" do
+    get terms_path
+    assert_response :success
+    assert_select "h1", text: /Public Offer Agreement/
+    assert_includes response.body, "Strictly Non-Refundable"
+    assert_select "a[href='https://visa.kdmid.ru/'][target=_blank]"
+  end
+
+  test "old terms PDF link redirects to the terms page" do
+    get "/files/Terms_and_Conditions.pdf"
+    assert_redirected_to "/terms"
+  end
+
+  test "footer links to the terms page" do
+    get root_path
+    assert_select ".site-footer a[href='/terms']", text: /Terms and conditions/
+  end
+
   test "main page shows insurance card at 2 USD per day" do
     get root_path
     assert_response :success

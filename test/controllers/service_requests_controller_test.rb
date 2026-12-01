@@ -48,12 +48,9 @@ class ServiceRequestsControllerTest < ActionDispatch::IntegrationTest
       assert_select "input[name='service_request[given_name]']"
       assert_select "input[name='service_request[middle_name]']"
       assert_select "input[name='service_request[full_name]']", count: 0
-      assert_select "#svcSurnameHint", count: 0
+      assert_select "#svcSurnameHint", text: /dash/
+      assert_select "#svcMiddleHint", text: /leave this field empty/
     end
-
-    get insurance_path(tariff: "custom_20")
-    assert_select "#svcSurnameHint", text: /dash/
-    assert_select "#svcMiddleHint", text: /leave this field empty/
   end
 
   test "invalid request re-renders the form with errors" do

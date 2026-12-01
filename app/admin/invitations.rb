@@ -149,8 +149,10 @@ ActiveAdmin.register Invitation do
       f.input :name
       f.input :middlename
       f.input :sex, as: :select, collection: [["Male", 1], ["Female", 0]]
-      f.input :citizenship
+      # Дата рождения сразу под полом, гражданство отделяет её от дат поездки,
+      # чтобы при правке дат поездки случайно не задеть дату рождения.
       f.input :birthDate, label: "Date of birth"
+      f.input :citizenship
       f.input :arival_date, label: "Arrival date"
       f.input :departure_date, label: "Departure date"
       f.input :passport
@@ -217,8 +219,8 @@ ActiveAdmin.register Invitation do
       row :name
       row :middlename
       row :sex
-      row :citizenship_title
       row :birthDate
+      row :citizenship_title
       row :arival_date
       row :departure_date
       row :passport

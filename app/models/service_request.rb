@@ -31,7 +31,7 @@ class ServiceRequest < ApplicationRecord
   INSURANCE_RATES = { 'IND' => 1.35, 'NPL' => 1.35, 'IN' => 1.35, 'NP' => 1.35 }.freeze
   INSURANCE_DEFAULT_RATE = 2.0
   INSURANCE_MAX_DAYS = 180
-  INSURANCE_SUM_INSURED = 30_000
+  INSURANCE_SUM_INSURED = 35_000
 
   # --- ЖД билеты -----------------------------------------------------------
   SEAT_CLASSES = {

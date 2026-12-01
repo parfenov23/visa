@@ -31,4 +31,17 @@ class InvitationsAdminTest < ActionDispatch::IntegrationTest
                                                          price: "5", surname: "TEST2", status: "in_progress", purpose: "tourism" } }
     assert_equal 5.0, Invitation.last.price
   end
+
+  test "edit form: date of birth under sex, citizenship separates it from travel dates; new room types" do
+    inv = Invitation.create!(currency: "usd", tariff: "default", package: "single", email: "a@example.com")
+    get edit_admin_invitation_path(inv)
+    assert_response :success
+    order = %w[sex birthDate citizenship arival_date departure_date].map do |f|
+      response.body.index("name=\"invitation[#{f}]\"")
+    end
+    assert_equal order.sort, order, "fields out of order: #{order.inspect}"
+    ["Triple (TRPL)", "Quad (QDPL)", "Dormitory (DORM)"].each do |room|
+      assert_select "select[name='invitation[accomodation]'] option", text: room
+    end
+  end
 end

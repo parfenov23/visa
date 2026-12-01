@@ -9,7 +9,7 @@ class Invitation < ApplicationRecord
   # Строковые поля дат, заполняемые пользователем на форме заказа.
   DATE_FIELDS = %w[birthDate arival_date departure_date].freeze
 
-  ALL_ACCOMODATION = ["Double (DBL)", "Twin (TWN)", "Single (SGL)"]
+  ALL_ACCOMODATION = ["Double (DBL)", "Twin (TWN)", "Single (SGL)", "Triple (TRPL)", "Quad (QDPL)", "Dormitory (DORM)"]
   ALL_MEALS = %w[RO BB HB FB AI UAI CB]
 
   # Ключ pg_advisory_xact_lock для выдачи номеров приглашений.

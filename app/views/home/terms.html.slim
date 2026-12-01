@@ -1,0 +1,9 @@
+- content_for :title, "Terms and Conditions (Public Offer Agreement) — Russvisa"
+- content_for :description, "Public offer agreement between russvisa.com (Fortuna Travel LLC) and the client: services, tariffs, corrections, additional services, refund policy and responsibilities."
+
+= render layout: "service_requests/page" do
+  section.svc-hero
+    .svc-hero__label TERMS AND CONDITIONS
+  article.svc-card.legal-doc
+    / Текст договора — утверждённая HTML-версия из ТЗ (Приложение 1).
+    = render "home/terms_content"
