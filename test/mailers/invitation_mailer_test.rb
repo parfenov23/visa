@@ -30,7 +30,8 @@ class InvitationMailerTest < ActionMailer::TestCase
   test "service request notification uses the same subject format" do
     sr = ServiceRequest.create!(kind: "insurance", email: "a@example.com", citizenship: "CN",
                                 full_name: "Li Wei", passport_number: "E1234567",
-                                date_from: Date.current + 10, date_to: Date.current + 19)
+                                date_from: Date.current + 10, date_to: Date.current + 19,
+                                birth_date: "1990-05-01")
     mail = ServiceRequestMailer.admin_notification(sr)
 
     assert_equal ["a@example.com"], mail.reply_to

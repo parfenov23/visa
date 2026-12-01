@@ -1,0 +1,45 @@
+<%# Счётчик дней пребывания рядом с Departure date: пересчитывается при любом изменении дат. %>
+<style>
+  .stay-days { font-weight: bold; color: #1f2937; }
+  .stay-days--error { color: #dc2626; }
+</style>
+<script>
+  (function () {
+    // Даты в форме — строки dd.mm.yyyy (допускаем разделители . / - и пробел).
+    function parse(v) {
+      var m = String(v || '').trim().match(/^(\d{1,2})[.\/\- ](\d{1,2})[.\/\- ](\d{4})$/);
+      if (!m) return null;
+      var d = new Date(Date.UTC(+m[3], +m[2] - 1, +m[1]));
+      return d.getUTCDate() === +m[1] && d.getUTCMonth() === +m[2] - 1 ? d : null;
+    }
+
+    function init() {
+      var from = document.getElementById('invitation_arival_date');
+      var to = document.getElementById('invitation_departure_date');
+      var out = document.getElementById('stay_days');
+      if (!from || !to || !out) return;
+
+      function update() {
+        var a = parse(from.value), b = parse(to.value);
+        out.classList.remove('stay-days--error');
+        if (!a || !b) { out.textContent = ''; return; }
+        var days = Math.round((b - a) / 86400000) + 1;
+        if (days < 1) {
+          out.textContent = 'Departure is before arrival';
+          out.classList.add('stay-days--error');
+          return;
+        }
+        out.textContent = days + (days === 1 ? ' day' : ' days');
+      }
+
+      ['input', 'change', 'keyup'].forEach(function (ev) {
+        from.addEventListener(ev, update);
+        to.addEventListener(ev, update);
+      });
+      update();
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+  })();
+</script>

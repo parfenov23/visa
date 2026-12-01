@@ -16,6 +16,12 @@ div#imPageRow_4
                   div.text-inner
                     div
                       |In Russian legal practice, this document is officially called the "Confirmation of Hosting a Foreign Tourist." According to visa requirements, it is necessary for obtaining a tourist visa to Russia. While it is known by many names — such as a tourist voucher, letter of invitation, or travel confirmation — the invitation actually consists of two documents: the tourist confirmation and the tourist voucher. Both are presented together on a single sheet of paper.
-                    div
-                      = image_tag("voucher.webp", alt: "Sample Russian visa tourist invitation: tourist confirmation and tourist voucher", width: 1400, height: 982, class: "voucher-img")
+                    / Образец: PDF с размытыми реквизитами и печатями (Voucher & Confirmation No. 0411261236).
+                    / QR в нём ведёт на /verify тестовой заявки — её нельзя удалять из базы.
+                    figure.voucher-sample
+                      a href="/files/russian-tourist-voucher-sample.pdf" target="_blank" rel="noopener" title="Open the full sample (PDF)"
+                        = image_tag("voucher_sample.webp", alt: "Sample Russian tourist invitation (Voucher & Confirmation No. 0411261236): tourist confirmation and tourist voucher", width: 1400, height: 990, class: "voucher-img", loading: "lazy")
+                      figcaption.voucher-sample__actions
+                        a.btn.blue href="/files/russian-tourist-voucher-sample.pdf" target="_blank" rel="noopener" View full sample (PDF)
+                        a.btn.blue href="/files/russian-tourist-voucher-sample.pdf" download="russian-tourist-voucher-sample.pdf" Download PDF
                   a.btn.big.red.margin-center href="/#invitationForm" GET INVITATION AND INVOICE

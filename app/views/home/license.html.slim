@@ -1,0 +1,33 @@
+- content_for :title, "License — Official Tour Operator Registration — Russvisa"
+- content_for :description, "Fortuna Travel LLC (Russvisa) is registered in the Unified Federal Register of Tour Operators of the Russian Federation, No. В031-00161-00/04845639. Domestic and inbound tourism."
+- pdf = "/files/tour-operator-register-extract.pdf"
+
+= render layout: "service_requests/page" do
+  section.svc-hero
+    .svc-hero__label LICENSE
+    h1.svc-hero__title Official Tour Operator Registration
+
+  .svc-grid
+    article.svc-card.legal-doc
+      h2 Official Tour Operator Registration
+      p
+        | Fortuna Travel LLC (operating under the Russvisa brand) is officially registered in the
+        |  Unified Federal Register of Tour Operators of the Russian Federation under registration number
+        b<> В031-00161-00/04845639
+        | (Order No. 310 of the Ministry of Economic Development of the Russian Federation dated April 16, 2026).
+      dl.svc-facts
+        dt Taxpayer Identification Number (INN)
+        dd 0700030427
+        dt Primary State Registration Number (OGRN)
+        dd 1260700001396
+        dt Authorized activities
+        dd Domestic and Inbound Tourism
+      p.svc-hint
+        | Extract No. 781864 from the Unified Federal Register of Tour Operators dated November 26, 2026.
+
+    aside.svc-card.license-doc
+      a href=pdf target="_blank" rel="noopener" title="Open the extract (PDF)"
+        = image_tag("license_extract.webp", alt: "Extract No. 781864 from the Unified Federal Register of Tour Operators for Fortuna Travel LLC", width: 800, height: 1132, class: "license-doc__img", loading: "lazy")
+      .license-doc__actions
+        a.btn.blue href=pdf target="_blank" rel="noopener" View PDF
+        a.btn.blue href=pdf download="fortuna-travel-tour-operator-register-extract.pdf" Download PDF

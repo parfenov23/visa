@@ -129,6 +129,7 @@ ActiveAdmin.register Invitation do
     f.semantic_errors
 
     render partial: "admin/invitations/hotel_datalist"
+    render partial: "admin/invitations/stay_days"
 
     f.inputs "Invitation Details" do
       f.input :price, hint: (f.object.new_record? ? 'Можно не заполнять — посчитается по валюте, тарифу и пакету.' : nil)
@@ -144,7 +145,8 @@ ActiveAdmin.register Invitation do
       f.input :cancel_reason, as: :text, input_html: { rows: 2 },
               label: 'Причина аннуляции',
               hint: 'Для статусов Duplicate / Cancelled, например: «ошибка в паспорте, клиент переоформил».'
-      f.input :agency, as: :boolean, label: 'Турагентство / фирма (не отправлять автоматические письма)'
+      f.input :agency, as: :boolean, label: 'Турагентство / фирма (не отправлять автоматические письма)',
+              hint: 'Отметка запоминается по email: все следующие заявки с этого адреса станут агентскими автоматически.'
       f.input :surname
       f.input :name
       f.input :middlename
@@ -154,7 +156,9 @@ ActiveAdmin.register Invitation do
       f.input :birthDate, label: "Date of birth"
       f.input :citizenship
       f.input :arival_date, label: "Arrival date"
-      f.input :departure_date, label: "Departure date"
+      f.input :departure_date, label: "Departure date",
+              hint: content_tag(:span, f.object.stay_days ? "#{f.object.stay_days} days" : "",
+                                id: "stay_days", class: "stay-days")
       f.input :passport
       f.input :visa_obtain_place
       f.input :cities
@@ -222,7 +226,7 @@ ActiveAdmin.register Invitation do
       row :birthDate
       row :citizenship_title
       row :arival_date
-      row :departure_date
+      row(:departure_date) { |inv| [inv.departure_date, (" (#{inv.stay_days} days)" if inv.stay_days)].join }
       row :passport
       row :visa_obtain_place
       row :cities

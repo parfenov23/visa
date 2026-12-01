@@ -3,7 +3,7 @@ class Invitation < ApplicationRecord
   attr_accessor :hotel_picker
 
   before_create :set_price, :set_accomodation, :set_meals, :assign_seals, :assign_verify_token,
-                :assign_invitation_number
+                :assign_invitation_number, :inherit_agency_by_email
   before_save :normalize_dates, :normalize_offers, :stamp_done_at
 
   # Строковые поля дат, заполняемые пользователем на форме заказа.
@@ -102,6 +102,12 @@ class Invitation < ApplicationRecord
 
   # Через сколько после Done уходит письмо с предложениями.
   OFFERS_DELAY = 5.minutes
+
+  def self.agency_email?(email)
+    return false if email.blank?
+
+    where(agency: true).where('LOWER(TRIM(email)) = ?', email.to_s.strip.downcase).exists?
+  end
 
   def self.enabled_offers
     OFFERS.select { |_, o| o[:enabled] }
@@ -340,6 +346,17 @@ class Invitation < ApplicationRecord
     nil
   end
 
+  # Дней пребывания: от даты въезда до даты выезда включительно; nil, если даты не распознаны.
+  def stay_days
+    departure = Date.strptime(departure_date.to_s, '%d.%m.%Y')
+    arrival = arrival_on
+    return nil unless arrival && departure >= arrival
+
+    (departure - arrival).to_i + 1
+  rescue ArgumentError
+    nil
+  end
+
   def void?
     VOID_STATUSES.include?(status)
   end
@@ -416,6 +433,14 @@ class Invitation < ApplicationRecord
 
     self.tariff = INDIA_TARIFF.to_s
     self.currency = "usd"
+  end
+
+  # Если менеджер хоть раз отметил заявку с этого email как агентскую,
+  # все следующие заявки с этого адреса помечаются агентскими автоматически.
+  def inherit_agency_by_email
+    return if agency? || email.blank?
+
+    self.agency = true if Invitation.agency_email?(email)
   end
 
   def set_accomodation

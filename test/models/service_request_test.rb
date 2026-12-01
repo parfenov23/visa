@@ -8,7 +8,8 @@ class ServiceRequestTest < ActiveSupport::TestCase
   def insurance(attrs = {})
     ServiceRequest.new({ kind: "insurance", email: "a@example.com", citizenship: "IN",
                          full_name: "Rahul Kumar", passport_number: "Z1234567",
-                         date_from: Date.current + 10, date_to: Date.current + 19 }.merge(attrs))
+                         date_from: Date.current + 10, date_to: Date.current + 19,
+                         birth_date: "1990-05-01" }.merge(attrs))
   end
 
   test "insurance price: 1.35 per day for India and Nepal, 2 for others" do
@@ -94,5 +95,41 @@ class ServiceRequestTest < ActiveSupport::TestCase
     req.passport_copy.attach(passport_file)
     assert_not req.valid?
     assert req.errors[:surname].any?
+  end
+
+  test "insurance age coefficients by age on the trip start date" do
+    start = Date.current + 10
+    {
+      0 => 2.5, 7 => 2.5, 8 => 1.0, 69 => 1.0, 70 => 2.5, 79 => 2.5, 80 => 8.0, 95 => 8.0
+    }.each do |age, coef|
+      born = age.zero? ? Date.current : start - age.years # младенец: родился до начала поездки
+      req = insurance(citizenship: "CN", birth_date: born.iso8601)
+      req.save!
+      assert_equal age, req.insured_age, "age #{age}"
+      assert_equal (10 * 2.0 * coef).round(2), req.price.to_f, "price for age #{age}"
+    end
+  end
+
+  test "age is counted on the trip start date, birthday on that day counts" do
+    start = Date.current + 10
+    assert_equal 7, insurance(birth_date: (start - 8.years + 1.day).iso8601).insured_age
+    assert_equal 8, insurance(birth_date: (start - 8.years).iso8601).insured_age
+  end
+
+  test "insurance requires a valid date of birth" do
+    assert_not insurance(birth_date: nil).valid?
+    assert_not insurance(birth_date: "not a date").valid?
+    assert_not insurance(birth_date: (Date.current + 1).iso8601).valid?
+    assert_not insurance(birth_date: "1850-01-01").valid?
+    assert insurance(birth_date: "1990-05-01").valid?
+  end
+
+  test "letter lines show date of birth and age coefficient" do
+    req = insurance(citizenship: "CN", birth_date: (Date.current + 10 - 75.years).iso8601)
+    req.save!
+    lines = req.summary_lines.to_h
+    assert lines.key?("Date of birth")
+    assert_equal "USD 2 × 2.5 (age 75) = USD 5", lines["Daily rate"]
+    assert_equal "USD 2", insurance(citizenship: "CN").tap(&:save!).summary_lines.to_h["Daily rate"]
   end
 end

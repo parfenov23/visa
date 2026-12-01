@@ -6,7 +6,7 @@ ActiveAdmin.register ServiceRequest do
   config.sort_order = "created_at_desc"
 
   permit_params :status, :full_name, :email, :phone, :citizenship, :passport_number,
-                :date_from, :date_to, :price, :comments, :manager_notes,
+                :date_from, :date_to, :birth_date, :price, :comments, :manager_notes,
                 :from_city, :to_city, :departure_time, :seat_class, :passengers,
                 :arrival_time, :flight_number, :hotel_address, :invitation_ref,
                 *ServiceRequest::VIP_CHECKLIST.keys
@@ -70,7 +70,9 @@ ActiveAdmin.register ServiceRequest do
       row :passport_number
       if resource.insurance?
         row("Период страховки") { |r| "#{r.date_from&.strftime('%d.%m.%Y')} — #{r.date_to&.strftime('%d.%m.%Y')} (#{r.insurance_days} дн.)" }
-        row("Ставка") { |r| "USD #{ServiceRequest.insurance_rate(r.citizenship)} / день" }
+        row("Дата рождения") { |r| r.birth_date_value&.strftime('%d.%m.%Y') }
+        row("Возраст на начало поездки") { |r| r.insured_age }
+        row("Ставка") { |r| "#{r.insurance_rate_text} / день" }
       end
       if resource.train?
         row("Маршрут") { |r| "#{r.from_city} → #{r.to_city}" }
@@ -134,7 +136,11 @@ ActiveAdmin.register ServiceRequest do
       f.input :citizenship, hint: "Код страны, например IN"
       f.input :passport_number
       f.input :date_from, as: :datepicker, label: (f.object.vip? ? "Дата прилёта" : "Дата начала / поездки")
-      f.input :date_to, as: :datepicker, label: "Дата окончания" if f.object.insurance?
+      if f.object.insurance?
+        f.input :date_to, as: :datepicker, label: "Дата окончания"
+        f.input :birth_date, as: :datepicker, label: "Дата рождения",
+                hint: "Цена при правке не пересчитывается — при необходимости измените её вручную."
+      end
       if f.object.train?
         f.input :from_city
         f.input :to_city

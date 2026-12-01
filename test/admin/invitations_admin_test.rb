@@ -44,4 +44,15 @@ class InvitationsAdminTest < ActionDispatch::IntegrationTest
       assert_select "select[name='invitation[accomodation]'] option", text: room
     end
   end
+
+  test "edit form shows stay days next to departure date" do
+    inv = Invitation.create!(currency: "usd", tariff: "default", package: "single",
+                             arival_date: "05.12.2026", departure_date: "02.03.2027")
+    get edit_admin_invitation_path(inv)
+    assert_select "#stay_days", text: "88 days"
+    assert_includes response.body, "invitation_departure_date"
+
+    get admin_invitation_path(inv)
+    assert_includes response.body, "02.03.2027 (88 days)"
+  end
 end

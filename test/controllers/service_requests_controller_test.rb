@@ -30,7 +30,8 @@ class ServiceRequestsControllerTest < ActionDispatch::IntegrationTest
           kind: "insurance",
           service_request: {
             citizenship: "IN", date_from: (Date.current + 5).iso8601, date_to: (Date.current + 14).iso8601,
-            surname: "Kumar", given_name: "Rahul", passport_number: "Z1234567", email: "rahul@example.com"
+            surname: "Kumar", given_name: "Rahul", passport_number: "Z1234567", email: "rahul@example.com",
+            birth_date: "1990-05-01"
           }
         }
       end
@@ -51,6 +52,28 @@ class ServiceRequestsControllerTest < ActionDispatch::IntegrationTest
       assert_select "#svcSurnameHint", text: /dash/
       assert_select "#svcMiddleHint", text: /leave this field empty/
     end
+  end
+
+  test "insurance form asks for date of birth and prefills it from the invitation" do
+    get insurance_path
+    assert_select "input#insBirthDate[name='service_request[birth_date]'][required]"
+
+    inv = Invitation.create!(currency: "usd", tariff: "default", package: "single", email: "a@example.com",
+                             birthDate: "04.12.1987", arival_date: (Date.current + 5).strftime("%d.%m.%Y"))
+    get insurance_path(ref: inv.verify_token)
+    assert_select "input#insBirthDate[value='1987-12-04']"
+  end
+
+  test "insurance price uses the age coefficient" do
+    post service_requests_path, params: {
+      kind: "insurance",
+      service_request: {
+        citizenship: "CN", date_from: (Date.current + 5).iso8601, date_to: (Date.current + 14).iso8601,
+        surname: "Li", passport_number: "E1234567", email: "li@example.com",
+        birth_date: (Date.current + 5 - 75.years).iso8601
+      }
+    }
+    assert_equal 50.0, ServiceRequest.last.price.to_f # 10 дней × 2 × 2.5
   end
 
   test "invalid request re-renders the form with errors" do

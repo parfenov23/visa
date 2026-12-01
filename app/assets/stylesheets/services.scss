@@ -193,3 +193,22 @@ $svc-mobile: 480px;
     h2 { font-size: 18px; }
   }
 }
+
+// Превью выписки из реестра туроператоров (/license).
+.license-doc {
+  text-align: center;
+
+  &__img {
+    width: 100%;
+    height: auto;
+    border: 1px solid $svc-border;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 16px;
+  }
+}

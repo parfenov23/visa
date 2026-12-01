@@ -67,6 +67,7 @@ class ServiceRequestsController < ApplicationController
     service_request.given_name  = invitation.name.presence
     service_request.middle_name = invitation.middlename.presence
     service_request.citizenship = invitation.citizenship
+    service_request.birth_date  = parse_date(invitation.birthDate)&.iso8601 if service_request.insurance?
     arrival   = parse_date(invitation.arival_date)
     departure = parse_date(invitation.departure_date)
     service_request.date_from = arrival if arrival && arrival >= Time.zone.today
@@ -100,7 +101,7 @@ class ServiceRequestsController < ApplicationController
 
   def service_request_params
     params.fetch(:service_request, {}).permit(
-      :surname, :given_name, :middle_name, :email, :phone, :citizenship, :passport_number, :date_from, :date_to, :comments,
+      :surname, :given_name, :middle_name, :birth_date, :email, :phone, :citizenship, :passport_number, :date_from, :date_to, :comments,
       :from_city, :to_city, :departure_time, :seat_class, :passengers,
       :arrival_time, :flight_number, :hotel_address, :invitation_ref,
       :passport_copy, :visa_copy

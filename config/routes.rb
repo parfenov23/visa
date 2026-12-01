@@ -26,6 +26,7 @@ Rails.application.routes.draw do
   get '/russ_tourist', to: 'home#russ_tourist'
   get '/success_invitation', to: 'home#success_invitation'
   get '/terms', to: 'home#terms', as: :terms
+  get '/license', to: 'home#license', as: :license
   # Старый PDF с офертой заменён HTML-страницей — ведём старые ссылки на неё.
   get '/files/Terms_and_Conditions.pdf', to: redirect('/terms')
 

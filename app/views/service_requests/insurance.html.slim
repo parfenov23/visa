@@ -51,6 +51,11 @@
         - if @ref.present?
           = hidden_field_tag :ref, @ref
         h2.form-section-title Trip information
+        / Дата рождения нужна для возрастного коэффициента. Гражданство стоит
+        / между ней и датами поездки, чтобы их не путали при заполнении.
+        .svc-row
+          = f.label :birth_date, "Date of birth*", for: "insBirthDate"
+          = f.date_field :birth_date, value: f.object.birth_date_value&.iso8601 || f.object.birth_date, required: true, max: today, id: "insBirthDate", autocomplete: "bday"
         .svc-row
           label for="countrySelect" Citizenship*
           = render "service_requests/country_select", f: f, required: true
@@ -62,7 +67,7 @@
             = f.label :date_to, "End date*"
             = f.date_field :date_to, required: true, min: today, id: "insDateTo"
         .svc-total#insTotal aria-live="polite"
-          | Choose your citizenship and travel dates to see the price.
+          | Enter your date of birth, citizenship and travel dates to see the price.
 
         h2.form-section-title Traveller
         p.svc-hint Fill in your details as in your passport — or simply attach a photo of your passport.
@@ -92,27 +97,43 @@ javascript:
   (function () {
     var MAX_DAYS = #{ServiceRequest::INSURANCE_MAX_DAYS};
     var DEFAULT_RATE = #{ServiceRequest::INSURANCE_DEFAULT_RATE};
+    // [[минимальный возраст, максимальный возраст, коэффициент], ...] — как в ServiceRequest
+    var AGE_COEFS = #{raw ServiceRequest::INSURANCE_AGE_COEFFICIENTS.map { |r, c| [r.min, r.max, c] }.to_json};
+    var birth = document.getElementById('insBirthDate');
     var country = document.getElementById('countrySelect');
     var from = document.getElementById('insDateFrom');
     var to = document.getElementById('insDateTo');
     var out = document.getElementById('insTotal');
-    if (!country || !from || !to || !out) return;
+    if (!birth || !country || !from || !to || !out) return;
+    var PROMPT = 'Enter your date of birth, citizenship and travel dates to see the price.';
 
     function parse(v) { return v ? new Date(v + 'T00:00:00Z') : null; }
     function iso(d) { return d.toISOString().slice(0, 10); }
+    function ageOn(bd, d) {
+      var age = d.getUTCFullYear() - bd.getUTCFullYear();
+      var m = d.getUTCMonth() - bd.getUTCMonth();
+      if (m < 0 || (m === 0 && d.getUTCDate() < bd.getUTCDate())) age--;
+      return age;
+    }
+    function ageCoef(age) {
+      for (var i = 0; i < AGE_COEFS.length; i++) {
+        if (age >= AGE_COEFS[i][0] && age <= AGE_COEFS[i][1]) return AGE_COEFS[i][2];
+      }
+      return AGE_COEFS[AGE_COEFS.length - 1][2];
+    }
     function money(n) { return (Math.round(n * 100) / 100).toFixed(2).replace(/\.00$/, ''); }
 
     function update() {
       var opt = country.options[country.selectedIndex];
       var rate = opt && opt.value ? parseFloat(opt.getAttribute('data-rate')) || DEFAULT_RATE : null;
-      var a = parse(from.value), b = parse(to.value);
+      var a = parse(from.value), b = parse(to.value), bd = parse(birth.value);
 
       if (a) {
         to.min = iso(a);
         to.max = iso(new Date(a.getTime() + (MAX_DAYS - 1) * 86400000));
       }
-      if (!rate || !a || !b) {
-        out.textContent = 'Choose your citizenship and travel dates to see the price.';
+      if (!rate || !a || !b || !bd) {
+        out.textContent = PROMPT;
         out.classList.remove('svc-total--error');
         return;
       }
@@ -122,11 +143,21 @@ javascript:
         out.classList.add('svc-total--error');
         return;
       }
+      var age = ageOn(bd, a);
+      if (age < 0) {
+        out.textContent = 'Date of birth must be before the start date.';
+        out.classList.add('svc-total--error');
+        return;
+      }
+      var coef = ageCoef(age);
+      var daily = Math.round(rate * coef * 100) / 100;
       out.classList.remove('svc-total--error');
-      out.textContent = days + (days === 1 ? ' day' : ' days') + ' × USD ' + money(rate) + ' = USD ' + money(days * rate);
+      var rateText = coef === 1 ? 'USD ' + money(rate)
+        : 'USD ' + money(daily) + ' (USD ' + money(rate) + ' × ' + coef + ' for age ' + age + ')';
+      out.textContent = days + (days === 1 ? ' day' : ' days') + ' × ' + rateText + ' = USD ' + money(days * daily);
     }
 
-    [country, from, to].forEach(function (el) {
+    [birth, country, from, to].forEach(function (el) {
       el.addEventListener('change', update);
       el.addEventListener('input', update);
     });
