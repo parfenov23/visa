@@ -18,8 +18,7 @@ class InvitationMailer < ApplicationMailer
     end
   end
 
-  # «client@email.com New Order 5047». В теме письма жирный шрифт невозможен —
-  # email и номер выделены жирным в шапке самого письма.
+  # «client@email.com New Order 5047» — только в теме; в шапке письма просто «New Order».
   def self.admin_subject(email, number, suffix = nil)
     subject = [email.presence, "New Order #{number}"].compact.join(' ')
     suffix.present? ? "#{subject} — #{suffix}" : subject

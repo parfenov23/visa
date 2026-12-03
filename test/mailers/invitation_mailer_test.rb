@@ -16,7 +16,7 @@ class InvitationMailerTest < ActionMailer::TestCase
     assert_equal ["manager@example.com"], mail.to
     assert_equal ["client@example.com"], mail.reply_to
     assert_equal "client@example.com New Order #{@invitation.id}", mail.subject
-    assert_includes mail.body.encoded, "<b>client@example.com</b> New Order <b>#{@invitation.id}</b>"
+    assert_not_includes mail.body.encoded, "<b>client@example.com</b>"
   end
 
   test "client copy keeps its subject and has no reply-to override" do
