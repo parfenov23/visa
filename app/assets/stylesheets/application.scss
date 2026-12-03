@@ -35,6 +35,20 @@
   vertical-align: top;
 }
 
+/* Образец ваучера (/russ_tourist): превью-ссылка на PDF и кнопки. */
+.voucher-sample {
+  margin: 16px 0 24px;
+
+  img { border: 1px solid #e5e7eb; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08); }
+}
+.voucher-sample__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
 /* затемнение на весь экран */
 #flash-overlay {
   position: fixed;

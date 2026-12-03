@@ -14,8 +14,9 @@ class Scheduler
 
   # Время — московское (config.time_zone).
   JOBS = [
-    Job.new(name: "daily_invitations_report", at: "09:00",
-            action: -> { InvitationsReport.daily.deliver }),
+    # Сводка по приглашениям раз в 15 дней (сама проверяет, сегодня ли её день).
+    Job.new(name: "invitations_report", at: "09:00",
+            action: -> { InvitationsReport.deliver_if_due }),
     # Проверка раз в день; база IP-адресов скачивается, только если файлу > 30 дней
     # (или его нет — тогда сразу после первого запуска планировщика).
     Job.new(name: "geo_country_update", at: "00:00",

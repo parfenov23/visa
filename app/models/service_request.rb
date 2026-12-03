@@ -7,7 +7,8 @@ class ServiceRequest < ApplicationRecord
   KINDS = {
     'insurance' => 'Страховка',
     'train'     => 'ЖД билеты',
-    'vip'       => 'VIP-встреча в аэропорту'
+    'vip'          => 'VIP-встреча в аэропорту',
+    'tour_program' => 'Программа тура'
   }.freeze
 
   STATUSES = {
@@ -31,7 +32,16 @@ class ServiceRequest < ApplicationRecord
   INSURANCE_RATES = { 'IND' => 1.35, 'NPL' => 1.35, 'IN' => 1.35, 'NP' => 1.35 }.freeze
   INSURANCE_DEFAULT_RATE = 2.0
   INSURANCE_MAX_DAYS = 180
-  INSURANCE_SUM_INSURED = 30_000
+  INSURANCE_SUM_INSURED = 35_000
+  # Возрастные коэффициенты к ставке: возраст (полных лет на дату начала
+  # поездки) => множитель. Диапазоны включительные.
+  INSURANCE_AGE_COEFFICIENTS = [
+    [0..7,    2.5],
+    [8..69,   1.0],
+    [70..79,  2.5],
+    [80..150, 8.0]
+  ].freeze
+  INSURANCE_MAX_AGE = 120
 
   # --- ЖД билеты -----------------------------------------------------------
   SEAT_CLASSES = {
@@ -52,6 +62,8 @@ class ServiceRequest < ApplicationRecord
 
   # --- VIP-встреча -------------------------------------------------------
   VIP_PRICE = 220
+  # --- Программа тура (маршрут по дням на бланке компании) -----------------
+  TOUR_PROGRAM_PRICE = 20
   VIP_CHECKLIST = {
     'docs_checked'     => 'Документы проверены (приглашение = виза)',
     'fsb_letter_ready' => 'Письмо для погранслужбы ФСБ подготовлено',
@@ -71,7 +83,8 @@ class ServiceRequest < ApplicationRecord
   store_accessor :details,
                  :from_city, :to_city, :departure_time, :seat_class, :passengers, # ЖД
                  :arrival_time, :flight_number, :hotel_address, :invitation_ref,  # VIP
-                 :surname, :given_name, :middle_name # ФИО по частям, как на основной форме
+                 :surname, :given_name, :middle_name, # ФИО по частям, как на основной форме
+                 :birth_date # страховка: ISO-дата "yyyy-mm-dd"
 
   store_accessor :checklist, *VIP_CHECKLIST.keys
 
@@ -93,6 +106,7 @@ class ServiceRequest < ApplicationRecord
     validates :citizenship, :date_from, :date_to, presence: true
     validate :insurance_period_is_valid
     validate :insurance_person_given
+    validate :insurance_birth_date_is_valid
   end
 
   with_options if: :train? do
@@ -106,6 +120,9 @@ class ServiceRequest < ApplicationRecord
     validate :vip_name_given
   end
 
+  # Программа тура: клиент указывает номер заявки или номер приглашения.
+  validate :tour_program_ref_given, if: :tour_program?
+
   # Один колбэк на ЖД и VIP: повторный `validate :same_method` с другим if:
   # заменяет предыдущий, и проверка для ЖД молча пропадала.
   validate :passengers_in_range, :passport_copy_attached, if: -> { train? || vip? }
@@ -118,8 +135,63 @@ class ServiceRequest < ApplicationRecord
     define_method("#{k}?") { kind == k }
   end
 
-  def self.insurance_rate(citizenship)
-    INSURANCE_RATES.fetch(citizenship.to_s.strip.upcase, INSURANCE_DEFAULT_RATE)
+  # Ставка страховки за сутки: цена страны из админки (Countries), иначе
+  # INSURANCE_RATES, иначе стандартная. country: — уже загруженная страна
+  # (чтобы список стран в форме не делал запрос на каждую).
+  def self.insurance_rate(citizenship, country: :lookup)
+    country = Country.for_citizenship(citizenship) if country == :lookup
+    country&.service_price('insurance_per_day') ||
+      INSURANCE_RATES.fetch(citizenship.to_s.strip.upcase, INSURANCE_DEFAULT_RATE)
+  end
+
+  # Сумма для показа: 220.0 → "220", 29.5 → "29.50".
+  def self.money(value)
+    return nil if value.nil?
+
+    format('%.2f', value).sub(/\.00\z/, '')
+  end
+
+  def self.vip_price(citizenship)
+    Country.service_price_for(citizenship, 'vip') || VIP_PRICE
+  end
+
+  def self.tour_program_price(citizenship)
+    Country.service_price_for(citizenship, 'tour_program') || TOUR_PROGRAM_PRICE
+  end
+
+  # Полных лет на дату (день рождения в этот день уже считается).
+  def self.age_on(birth_date, date)
+    return nil if birth_date.blank? || date.blank?
+
+    age = date.year - birth_date.year
+    age -= 1 if date.month < birth_date.month || (date.month == birth_date.month && date.day < birth_date.day)
+    age
+  end
+
+  def self.insurance_age_coefficient(age)
+    return 1.0 if age.nil?
+
+    INSURANCE_AGE_COEFFICIENTS.find { |range, _| range.cover?(age) }&.last || INSURANCE_AGE_COEFFICIENTS.last.last
+  end
+
+  def birth_date_value
+    Date.iso8601(birth_date.to_s)
+  rescue ArgumentError
+    nil
+  end
+
+  # Возраст застрахованного на дату начала поездки.
+  def insured_age
+    self.class.age_on(birth_date_value, date_from)
+  end
+
+  def insurance_age_coefficient
+    self.class.insurance_age_coefficient(insured_age)
+  end
+
+  # Ставка в сутки с учётом возраста.
+  def insurance_daily_rate
+    (self.class.insurance_rate(citizenship) * insurance_age_coefficient).round(2)
   end
 
   # Количество суток страховки: обе даты включительно.
@@ -167,7 +239,8 @@ class ServiceRequest < ApplicationRecord
     case kind
     when 'insurance'
       lines << ['Insurance period', "#{fmt(date_from)} — #{fmt(date_to)} (#{insurance_days} days)"]
-      lines << ['Daily rate', "USD #{self.class.insurance_rate(citizenship)}"]
+      lines << ['Date of birth', fmt(birth_date_value)] if birth_date_value
+      lines << ['Daily rate', insurance_rate_text]
     when 'train'
       lines << ['Route', "#{from_city} → #{to_city}"]
       lines << ['Travel date', fmt(date_from)]
@@ -180,6 +253,8 @@ class ServiceRequest < ApplicationRecord
       lines << ['Hotel / address in Moscow', hotel_address]
       lines << ['Passengers', passengers]
       lines << ['Invitation number', invitation_ref] if invitation_ref.present?
+    when 'tour_program'
+      lines << ['Order / invitation number', invitation_ref]
     end
 
     lines << ['Phone / WhatsApp / Telegram', phone] if phone.present?
@@ -198,10 +273,20 @@ class ServiceRequest < ApplicationRecord
     Rails.logger.error("ServiceRequest##{id} notify failed: #{e.class}: #{e.message}")
   end
 
+  # "USD 2" или с возрастным коэффициентом: "USD 2 × 2.5 (age 75) = USD 5".
+  def insurance_rate_text
+    base = self.class.insurance_rate(citizenship)
+    coef = insurance_age_coefficient
+    return "USD #{self.class.money(base)}" if coef == 1.0
+
+    "USD #{self.class.money(base)} × #{num(coef)} (age #{insured_age}) = USD #{self.class.money(insurance_daily_rate)}"
+  end
+
   def kind_title_en
     { 'insurance' => 'Medical insurance for Russia',
       'train'     => 'Train tickets',
-      'vip'       => 'VIP Meet-and-Greet & Border Support (Moscow)' }[kind] || kind
+      'vip'       => 'VIP Meet-and-Greet & Border Support (Moscow)',
+      'tour_program' => 'Tour program (daily travel itinerary)' }[kind] || kind
   end
 
   def self.ransackable_attributes(_auth_object = nil)
@@ -219,6 +304,10 @@ class ServiceRequest < ApplicationRecord
     date&.strftime('%d.%m.%Y')
   end
 
+  def num(value)
+    format('%.2f', value).sub(/\.?0+\z/, '')
+  end
+
   def normalize_fields
     self.email       = email.to_s.strip.downcase.presence
     self.citizenship = citizenship.to_s.strip.upcase.presence
@@ -226,6 +315,7 @@ class ServiceRequest < ApplicationRecord
     self.surname     = surname.to_s.squish.presence if surname
     self.given_name  = given_name.to_s.squish.presence if given_name
     self.middle_name = middle_name.to_s.squish.presence if middle_name
+    self.birth_date  = birth_date_value&.iso8601 || birth_date.to_s.strip.presence if birth_date
     # На сайте ФИО вводят по частям, а full_name (админка, письма, фильтр)
     # собирается из них. Только при создании: дальше full_name правят в админке.
     if new_record? && name_parts.any?
@@ -234,15 +324,18 @@ class ServiceRequest < ApplicationRecord
     self.full_name   = full_name.to_s.squish.presence
     self.passengers  = passengers.to_s.strip.presence if passengers
     self.passengers  = '1' if (train? || vip?) && passengers.blank?
+    self.invitation_ref = invitation_ref.to_s.strip.presence if invitation_ref
   end
 
   def assign_price
     case kind
     when 'insurance'
       days = insurance_days
-      self.price = (days * self.class.insurance_rate(citizenship)).round(2) if days&.positive?
+      self.price = (days * insurance_daily_rate).round(2) if days&.positive?
     when 'vip'
-      self.price = VIP_PRICE
+      self.price = self.class.vip_price(citizenship.presence || invitation&.citizenship)
+    when 'tour_program'
+      self.price = self.class.tour_program_price(citizenship.presence || invitation&.citizenship)
     else
       self.price = nil # ЖД: цену менеджер сообщает в переписке
     end
@@ -263,6 +356,22 @@ class ServiceRequest < ApplicationRecord
     return if full_name.present? && passport_number.present?
 
     errors.add(:base, 'Please fill in your surname and passport number, or attach a copy of your passport')
+  end
+
+  def insurance_birth_date_is_valid
+    if birth_date.blank?
+      errors.add(:birth_date, "can't be blank")
+    elsif birth_date_value.nil?
+      errors.add(:birth_date, 'is not a valid date')
+    elsif birth_date_value > Time.zone.today
+      errors.add(:birth_date, "can't be in the future")
+    elsif (insured_age || 0) > INSURANCE_MAX_AGE
+      errors.add(:birth_date, 'is not a valid date')
+    end
+  end
+
+  def tour_program_ref_given
+    errors.add(:base, 'Please enter your Order Number or Invitation Number') if invitation_ref.blank?
   end
 
   def vip_name_given

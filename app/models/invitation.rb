@@ -3,13 +3,13 @@ class Invitation < ApplicationRecord
   attr_accessor :hotel_picker
 
   before_create :set_price, :set_accomodation, :set_meals, :assign_seals, :assign_verify_token,
-                :assign_invitation_number
+                :assign_invitation_number, :inherit_agency_by_email
   before_save :normalize_dates, :normalize_offers, :stamp_done_at
 
   # Строковые поля дат, заполняемые пользователем на форме заказа.
   DATE_FIELDS = %w[birthDate arival_date departure_date].freeze
 
-  ALL_ACCOMODATION = ["Double (DBL)", "Twin (TWN)", "Single (SGL)"]
+  ALL_ACCOMODATION = ["Double (DBL)", "Twin (TWN)", "Single (SGL)", "Triple (TRPL)", "Quad (QDPL)", "Dormitory (DORM)"]
   ALL_MEALS = %w[RO BB HB FB AI UAI CB]
 
   # Ключ pg_advisory_xact_lock для выдачи номеров приглашений.
@@ -102,6 +102,12 @@ class Invitation < ApplicationRecord
 
   # Через сколько после Done уходит письмо с предложениями.
   OFFERS_DELAY = 5.minutes
+
+  def self.agency_email?(email)
+    return false if email.blank?
+
+    where(agency: true).where('LOWER(TRIM(email)) = ?', email.to_s.strip.downcase).exists?
+  end
 
   def self.enabled_offers
     OFFERS.select { |_, o| o[:enabled] }
@@ -340,6 +346,17 @@ class Invitation < ApplicationRecord
     nil
   end
 
+  # Дней пребывания: от даты въезда до даты выезда включительно; nil, если даты не распознаны.
+  def stay_days
+    departure = Date.strptime(departure_date.to_s, '%d.%m.%Y')
+    arrival = arrival_on
+    return nil unless arrival && departure >= arrival
+
+    (departure - arrival).to_i + 1
+  rescue ArgumentError
+    nil
+  end
+
   def void?
     VOID_STATUSES.include?(status)
   end
@@ -402,10 +419,24 @@ class Invitation < ApplicationRecord
   def set_price
     self.currency = DEFAULT_CURRENCY if currency.blank?
     self.tariff = DEFAULT_TARIFF if tariff.blank?
+    apply_country_price if price.blank?
     apply_india_citizen_tariff if price.blank?
     return if price.present?
 
     self.price = Invitation.tariff_price(currency: currency, tariff: tariff)&.dig(package.to_s.to_sym, :price)
+  end
+
+  # Индивидуальная цена гражданства из админки (Countries), в USD. Как и индийский
+  # тариф — только для базового тарифа: акционные и агентские тарифы не трогаем.
+  # Важнее индийского тарифа: если цена для страны задана, применяется она.
+  def apply_country_price
+    return unless tariff.blank? || tariff.to_s == DEFAULT_TARIFF
+
+    custom = Country.package_price_for(citizenship, package)
+    return if custom.blank?
+
+    self.currency = "usd"
+    self.price = custom
   end
 
   # Только для базового тарифа: акционные и агентские тарифы не трогаем.
@@ -416,6 +447,14 @@ class Invitation < ApplicationRecord
 
     self.tariff = INDIA_TARIFF.to_s
     self.currency = "usd"
+  end
+
+  # Если менеджер хоть раз отметил заявку с этого email как агентскую,
+  # все следующие заявки с этого адреса помечаются агентскими автоматически.
+  def inherit_agency_by_email
+    return if agency? || email.blank?
+
+    self.agency = true if Invitation.agency_email?(email)
   end
 
   def set_accomodation

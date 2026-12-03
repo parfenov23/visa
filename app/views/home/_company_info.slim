@@ -11,13 +11,13 @@ div#imPageRow_1.imPageRow
             = raw default_price(currency: @currency, tariff: @tariff)
         p.im-hero__text
           | Our company provides a Russian letter of invitation for just
-          b.im-hero__price.ml-4px
+          b.im-hero__price<
             = raw default_price(currency: @currency, tariff: @tariff)
           |, which consists of a
-          b.ml-4px.mr-4px
+          b<>
             | tourist confirmation
           | and a
-          b.ml-4px
+          b<
             | tourist voucher
           | —the documents required to apply for a Russian tourist visa.
         p.im-hero__text
@@ -34,7 +34,7 @@ div#imPageRow_1.imPageRow
             .im-ins-card__label INSURANCE
           h2.im-ins-card__title
             | Medical Insurance for Russia
-            span.im-ins-card__online Online
+            span.im-ins-card__online< Online
           .im-ins-card__price = insurance_rate_label
           p.im-ins-card__text
             | An official health insurance policy that is fully functional inside Russia and meets all consular requirements.

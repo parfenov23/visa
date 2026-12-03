@@ -3,7 +3,8 @@
 <head><meta charset="utf-8"><title>Новая заявка</title></head>
 <body style="margin:0; padding:24px 12px; background:#f6f7fb; font-family: Arial, sans-serif; color:#111827;">
   <div style="max-width:600px; margin:0 auto; background:#ffffff; border-radius:12px; padding:24px; line-height:1.6;">
-    <h2 style="margin:0 0 8px;">Новая заявка: <%= @service_request.kind_title %></h2>
+    <h2 style="margin:0 0 8px; font-weight:normal;"><b><%= @service_request.email %></b> New Order <b><%= @service_request.id %></b></h2>
+    <div style="font-size:16px; margin-bottom:4px;">Новая заявка: <%= @service_request.kind_title %></div>
     <div style="color:#6b7280; font-size:13px;">
       № <%= @service_request.id %> от <%= l(@service_request.created_at, format: :long) %>
       <% if @service_request.invitation %> · по приглашению № <%= @service_request.invitation.current_id %><% end %>

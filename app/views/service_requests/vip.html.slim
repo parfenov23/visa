@@ -2,6 +2,8 @@
 - content_for :description, "VIP Meet-and-Greet & Border Support at Moscow airports: personal meeting with a name sign, up to 3 hours of waiting, private transfer, document audit and a letter for the FSB Border Service. USD 220."
 - f_req = @service_request
 - today = Time.zone.today
+/ Цена по гражданству из приглашения (?ref=), иначе стандартная.
+- vip_price = ServiceRequest.money(ServiceRequest.vip_price(f_req.citizenship.presence || f_req.invitation&.citizenship))
 
 = render layout: "service_requests/page" do
   section.svc-hero
@@ -11,7 +13,7 @@
       | Make your arrival in Russia secure, straightforward and comfortable — we meet you at the airport and
       |  support you at the border.
     .svc-hero__prices
-      span.svc-badge = "USD #{ServiceRequest::VIP_PRICE}"
+      span.svc-badge = "USD #{vip_price}"
 
   = render "service_requests/messages", service_request: f_req
 
@@ -90,4 +92,4 @@
         .svc-row
           = cloudflare_turnstile_tag
         p.svc-hint No online payment is needed now — our manager will contact you by email to confirm the details.
-        button.btn.red.big type="submit" BOOK VIP MEETING — USD 220
+        button.btn.red.big type="submit" = "BOOK VIP MEETING — USD #{vip_price}"

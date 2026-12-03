@@ -69,8 +69,6 @@ Rails.application.configure do
   # Use a real queuing backend for Active Job (and separate queues per environment)
   # config.active_job.queue_adapter     = :resque
 
-  config.action_mailer.default_url_options = { host: $SITE_HOST }
-
   # Ignore bad email addresses and do not raise email delivery errors.
   # Set this to true and configure the email server for immediate delivery to raise delivery errors.
   # config.action_mailer.raise_delivery_errors = false
@@ -90,8 +88,11 @@ Rails.application.configure do
   # config.logger = ActiveSupport::TaggedLogging.new(Syslog::Logger.new 'app-name')
 
   config.active_record.dump_schema_after_migration = false
-  config.action_mailer.asset_host = $SITE_HOST
-  config.action_mailer.default_url_options = { host: $SITE_HOST }
+  # Сайт работает только по HTTPS (редирект 80→443 в config/nginx/myapp.conf).
+  # Без явной схемы ссылки и картинки в письмах собирались как http://… —
+  # почтовики и браузеры помечали их как незащищённые.
+  config.action_mailer.asset_host = "https://#{$SITE_HOST}"
+  config.action_mailer.default_url_options = { host: $SITE_HOST, protocol: 'https' }
   # config.action_mailer.smtp_settings = {
   #   address:              "smtp.yandex.ru",
   #   port:                 465,

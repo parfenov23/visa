@@ -4,7 +4,7 @@ div#imPageRow_4.imPageRow
     #advantages.position-relative.mb-16px
       .text-inner.pt-48px
         .font-28px.text_center.mb-20px
-          span.font-.mr-4px.ml-4px
+          span.font-<>
             | ABOUT US
     .im-advantages
       .im-adv
@@ -18,14 +18,14 @@ div#imPageRow_4.imPageRow
           .im-adv__title INSTANT REPLY TO YOUR EMAIL
           p.im-adv__text
             | Receive your tourist invitation within
-            b.color-red.ml-4px 60 minutes.
+            b.color-red< 60 minutes.
       .im-adv
         = image_tag("advatnages2_06.png", alt: "", width: 62, height: 52, class: "im-adv__icon")
         .im-adv__body
           .im-adv__title THE BEST PRICE
           p.im-adv__text
             | The cost of a tourist invitation letter is
-            b.color-red.ml-4px = raw default_price(currency: @currency, tariff: @tariff) + "."
+            b.color-red< = raw default_price(currency: @currency, tariff: @tariff) + "."
       .im-adv
         = image_tag("advantages3_14.png", alt: "", width: 62, height: 58, class: "im-adv__icon")
         .im-adv__body

@@ -10,6 +10,13 @@ class OffersMailer < ApplicationMailer
     mail(to: invitation.email, subject: subject_for(@keys))
   end
 
+  # Предложение заказать программу тура — отправляется кнопкой из карточки заявки.
+  def tour_program(invitation)
+    @invitation = invitation
+    @price = ServiceRequest.tour_program_price(invitation.citizenship)
+    mail(to: invitation.email, subject: 'Tour program for your trip to Russia — border control and embassy')
+  end
+
   private
 
   def subject_for(keys)

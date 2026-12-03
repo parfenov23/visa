@@ -1,14 +1,17 @@
 namespace :reports do
-  desc "Отправить сводку по приглашениям с 1-го числа по вчера (как ежедневное письмо)"
-  task daily: :environment do
-    report = InvitationsReport.daily
+  desc "Отправить сводку по приглашениям за последние 15 дней (по вчера), как письмо по расписанию"
+  task biweekly: :environment do
+    report = InvitationsReport.biweekly
     report.deliver
     puts "Сводка за #{report.period_label} отправлена: #{report.total} заявок"
   end
 
-  desc "Показать сводку в консоли: rails reports:show FROM=2026-11-01 TO=2026-11-12"
+  # Старое имя задачи — для совместимости.
+  task daily: :biweekly
+
+  desc "Показать сводку в консоли: rails reports:show FROM=2026-11-16 TO=2026-11-30"
   task show: :environment do
-    default = InvitationsReport.daily(Time.zone.today + 1)
+    default = InvitationsReport.biweekly(Time.zone.today + 1)
     from = ENV["FROM"].present? ? Date.parse(ENV["FROM"]) : default.from
     to   = ENV["TO"].present? ? Date.parse(ENV["TO"]) : default.to
     report = InvitationsReport.new(from: from, to: to)
@@ -17,7 +20,7 @@ namespace :reports do
     report.rows.each do |r|
       puts format("%-30s %5d %5d %+5d", r.title, r.count, r.prev_count, r.delta)
     end
-    puts "Добавились: #{report.added.map(&:title).join(', ')}" if report.added.any?
-    puts "Ушли: #{report.gone.map(&:title).join(', ')}" if report.gone.any?
+    puts "Добавились (постоянные): #{report.regulars_added.map(&:email).join(', ')}" if report.regulars_added.any?
+    puts "Ушли (постоянные): #{report.regulars_gone.map(&:email).join(', ')}" if report.regulars_gone.any?
   end
 end

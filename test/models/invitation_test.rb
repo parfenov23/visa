@@ -101,4 +101,23 @@ class InvitationTest < ActiveSupport::TestCase
     usa = Invitation.create!(currency: "eur", tariff: "default", package: "multi_usa", citizenship: "IND")
     assert_equal ["default", 44.99], [usa.tariff, usa.price]
   end
+
+  test "new invitations from an email once marked as agency become agency automatically" do
+    attrs = { currency: "usd", tariff: "default", package: "single" }
+    first = Invitation.create!(attrs.merge(email: "Agent@Example.com"))
+    assert_not first.agency?
+    assert_not Invitation.create!(attrs.merge(email: "agent@example.com")).agency?
+
+    first.update!(agency: true)
+    assert Invitation.create!(attrs.merge(email: " agent@example.com ")).agency?
+    assert_not Invitation.create!(attrs.merge(email: "other@example.com")).agency?
+  end
+
+  test "stay days count both arrival and departure days" do
+    inv = Invitation.new(arival_date: "05.12.2026", departure_date: "02.03.2027")
+    assert_equal 88, inv.stay_days
+    assert_equal 1, Invitation.new(arival_date: "05.12.2026", departure_date: "05.12.2026").stay_days
+    assert_nil Invitation.new(arival_date: "05.12.2026", departure_date: "01.12.2026").stay_days
+    assert_nil Invitation.new(arival_date: "", departure_date: "01.12.2026").stay_days
+  end
 end

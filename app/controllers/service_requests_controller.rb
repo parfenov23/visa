@@ -8,7 +8,8 @@ class ServiceRequestsController < ApplicationController
   PAGES = {
     'insurance' => 'insurance',
     'train'     => 'train',
-    'vip'       => 'vip'
+    'vip'          => 'vip',
+    'tour_program' => 'tour_program'
   }.freeze
 
   before_action -> { response.set_header("X-Robots-Tag", "noindex") }, only: :create
@@ -27,6 +28,10 @@ class ServiceRequestsController < ApplicationController
     show_page('vip')
   end
 
+  def tour_program
+    show_page('tour_program')
+  end
+
   def create
     kind = params[:kind].to_s
     return head(:not_found) unless PAGES.key?(kind)
@@ -34,7 +39,7 @@ class ServiceRequestsController < ApplicationController
     @service_request = ServiceRequest.new(service_request_params.merge(kind: kind))
     @service_request.invitation = Invitation.find_by(verify_token: params[:ref]) if params[:ref].present?
     if @service_request.invitation.nil? && @service_request.invitation_ref.present?
-      @service_request.invitation = Invitation.find_by(invitation_number: @service_request.invitation_ref.to_s.strip)
+      @service_request.invitation = find_invitation_by_number(@service_request.invitation_ref)
     end
 
     is_dev = Rails.env.development? || Rails.env.test?
@@ -67,11 +72,19 @@ class ServiceRequestsController < ApplicationController
     service_request.given_name  = invitation.name.presence
     service_request.middle_name = invitation.middlename.presence
     service_request.citizenship = invitation.citizenship
+    service_request.birth_date  = parse_date(invitation.birthDate)&.iso8601 if service_request.insurance?
     arrival   = parse_date(invitation.arival_date)
     departure = parse_date(invitation.departure_date)
     service_request.date_from = arrival if arrival && arrival >= Time.zone.today
     service_request.date_to   = departure if service_request.insurance? && departure && arrival && departure >= arrival
-    service_request.invitation_ref = invitation.current_id if service_request.vip?
+    service_request.invitation_ref = invitation.current_id if service_request.vip? || service_request.tour_program?
+  end
+
+  # Номер приглашения (10 цифр, как в PDF) или номер заявки (id — из письма о заказе).
+  def find_invitation_by_number(value)
+    number = value.to_s.strip.delete_prefix('№').delete_prefix('No.').strip
+    Invitation.find_by(invitation_number: number) ||
+      (number.match?(/\A\d{1,9}\z/) ? Invitation.find_by(id: number) : nil)
   end
 
   def parse_date(value)
@@ -82,7 +95,8 @@ class ServiceRequestsController < ApplicationController
 
   def page_path(kind, **query)
     query = query.compact
-    { 'insurance' => insurance_path(query), 'train' => train_tickets_path(query), 'vip' => airport_transfer_path(query) }[kind]
+    { 'insurance' => insurance_path(query), 'train' => train_tickets_path(query),
+      'vip' => airport_transfer_path(query), 'tour_program' => tour_program_path(query) }[kind]
   end
 
   def success_message(service_request)
@@ -93,6 +107,9 @@ class ServiceRequestsController < ApplicationController
     when 'train'
       "Thank you! We have received your train ticket request. " \
         "We will send you the available options and the exact price by email."
+    when 'tour_program'
+      "Thank you! We have received your tour program request (#{service_request.price_label}). " \
+        "We will contact you by email with payment details and prepare your itinerary."
     else
       "Thank you! We have received your VIP meeting request. Our manager will contact you by email shortly."
     end
@@ -100,7 +117,7 @@ class ServiceRequestsController < ApplicationController
 
   def service_request_params
     params.fetch(:service_request, {}).permit(
-      :surname, :given_name, :middle_name, :email, :phone, :citizenship, :passport_number, :date_from, :date_to, :comments,
+      :surname, :given_name, :middle_name, :birth_date, :email, :phone, :citizenship, :passport_number, :date_from, :date_to, :comments,
       :from_city, :to_city, :departure_time, :seat_class, :passengers,
       :arrival_time, :flight_number, :hotel_address, :invitation_ref,
       :passport_copy, :visa_copy

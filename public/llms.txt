@@ -36,8 +36,8 @@ Contact: manager@russvisa.com. Offices: 204 W Spear St, Carson City, NV 89703, U
 
 ## Documents
 
-- [Terms and Conditions](https://russvisa.com/files/Terms_and_Conditions.pdf): service terms, refund and delivery policy
-- [Taxpayer Identification (TIN)](https://russvisa.com/files/TIN.pdf): company registration document
+- [Terms and Conditions](https://russvisa.com/terms): service terms, refund and delivery policy
+- [License](https://russvisa.com/license): official registration in the Unified Federal Register of Tour Operators (No. В031-00161-00/04845639)
 
 ## Optional
 

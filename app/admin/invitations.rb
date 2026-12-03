@@ -43,6 +43,28 @@ ActiveAdmin.register Invitation do
     end
   end
 
+  # Письмо с предложением заказать программу тура (кнопка в карточке оформленной заявки).
+  member_action :send_tour_program_offer, method: :post do
+    if resource.email.blank?
+      redirect_to resource_path, alert: "У заявки нет email клиента."
+    else
+      OffersMailer.tour_program(resource).deliver_now
+      resource.update_columns(offers_sent: (Array(resource.offers_sent) | ['tour_program']), updated_at: Time.current)
+      redirect_to resource_path, notice: "Письмо с предложением программы тура отправлено на #{resource.email}."
+    end
+  rescue StandardError => e
+    redirect_to resource_path, alert: "Не удалось отправить письмо: #{e.message}"
+  end
+
+  action_item :send_tour_program_offer, only: :show do
+    if resource.status == 'done'
+      sent = Array(resource.offers_sent).include?('tour_program')
+      link_to (sent ? "Программа тура (уже отправлено)" : "Предложить программу тура"),
+              send_tour_program_offer_admin_invitation_path(resource), method: :post,
+              data: { confirm: "#{sent ? 'Письмо уже отправлялось. ' : ''}Отправить клиенту письмо с предложением программы тура?" }
+    end
+  end
+
   batch_action :destroy, false
 
   batch_action :mark_duplicate, confirm: "Отметить выбранные заявки как повторные?" do |ids|
@@ -129,6 +151,7 @@ ActiveAdmin.register Invitation do
     f.semantic_errors
 
     render partial: "admin/invitations/hotel_datalist"
+    render partial: "admin/invitations/stay_days"
 
     f.inputs "Invitation Details" do
       f.input :price, hint: (f.object.new_record? ? 'Можно не заполнять — посчитается по валюте, тарифу и пакету.' : nil)
@@ -144,15 +167,20 @@ ActiveAdmin.register Invitation do
       f.input :cancel_reason, as: :text, input_html: { rows: 2 },
               label: 'Причина аннуляции',
               hint: 'Для статусов Duplicate / Cancelled, например: «ошибка в паспорте, клиент переоформил».'
-      f.input :agency, as: :boolean, label: 'Турагентство / фирма (не отправлять автоматические письма)'
+      f.input :agency, as: :boolean, label: 'Турагентство / фирма (не отправлять автоматические письма)',
+              hint: 'Отметка запоминается по email: все следующие заявки с этого адреса станут агентскими автоматически.'
       f.input :surname
       f.input :name
       f.input :middlename
       f.input :sex, as: :select, collection: [["Male", 1], ["Female", 0]]
-      f.input :citizenship
+      # Дата рождения сразу под полом, гражданство отделяет её от дат поездки,
+      # чтобы при правке дат поездки случайно не задеть дату рождения.
       f.input :birthDate, label: "Date of birth"
+      f.input :citizenship
       f.input :arival_date, label: "Arrival date"
-      f.input :departure_date, label: "Departure date"
+      f.input :departure_date, label: "Departure date",
+              hint: content_tag(:span, f.object.stay_days ? "#{f.object.stay_days} days" : "",
+                                id: "stay_days", class: "stay-days")
       f.input :passport
       f.input :visa_obtain_place
       f.input :cities
@@ -217,10 +245,10 @@ ActiveAdmin.register Invitation do
       row :name
       row :middlename
       row :sex
-      row :citizenship_title
       row :birthDate
+      row :citizenship_title
       row :arival_date
-      row :departure_date
+      row(:departure_date) { |inv| [inv.departure_date, (" (#{inv.stay_days} days)" if inv.stay_days)].join }
       row :passport
       row :visa_obtain_place
       row :cities
@@ -241,6 +269,7 @@ ActiveAdmin.register Invitation do
         Array(inv.offers).map { |k| "#{Invitation::OFFERS.dig(k, :label)}#{' ✅' if sent.include?(k)}" }.join(', ').presence || '—'
       end
       row('Письмо с предложениями') { |inv| inv.offers_sent_at ? inv.offers_sent_at.strftime('%d.%m.%Y %H:%M') : 'не отправлено' }
+      row('Программа тура') { |inv| Array(inv.offers_sent).include?('tour_program') ? 'предложение отправлено ✅' : 'не предлагалась' }
       row('Done') { |inv| inv.done_at&.strftime('%d.%m.%Y %H:%M') }
       row('Напоминание перед приездом') { |inv| inv.reminder_sent_at ? inv.reminder_sent_at.strftime('%d.%m.%Y %H:%M') : 'не отправлено' }
       row(:created_at) { |inv| inv.created_at&.strftime('%d.%m.%Y %H.%M.%S') }

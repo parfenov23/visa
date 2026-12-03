@@ -16,6 +16,10 @@ class HomeController < ApplicationController
                   end
   end
 
+  def terms; end
+
+  def license; end
+
   def success_invitation
     flash[:popup] = "submission_success"
     redirect_to root_path(tariff: params[:tariff].presence)

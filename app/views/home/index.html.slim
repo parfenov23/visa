@@ -29,7 +29,7 @@ div#imPage
                 .font-28px.text_center.mb-20px
                   span
                     | FILL OUT THE
-                  span.font-.red.mr-4px.ml-4px
+                  span.font-.red<>
                     | APPLICATION FORM
             = render 'contact_form'
         = render 'reviews'
@@ -45,24 +45,21 @@ div#imPage
         div#imBtMn
           a href="#advantages"
             | ABOUT US
-          | |
+          = " | "
           a href="#faq"
             | FAQ
-          | |
-          a href="/files/TIN.pdf" target="_blank"
+          = " | "
+          a href=with_tariff("/license")
             | LICENSE
-          | |
+          = " | "
           a href="#pricing"
             | PRICING
-          | |
+          = " | "
           a href="#reviews"
             | REVIEWS
-          | |
+          = " | "
           a href="#contact"
             | CONTACTS
-          | |
-          a href=with_tariff("/russ_tourist")
-            | Russian tourist voucher
       div.imClear
   = render "footer"
 span.imHidden
